@@ -68,8 +68,9 @@ def test_same_uses_last_printed_digit():
 def test_compare_ellipsis_blank_and_excerpt():
     assert compare(["a 1", "", "b ... c"], ["a 1.0", "b zzz c"]) is None
     assert compare(["a 1", "b"], ["a 1"]) == ("b", "(なし)")
-    assert compare(["a 1", "c"], ["a 1", "b", "c"], excerpt=True) is None
-    assert compare(["c", "a 1"], ["a 1", "c"], excerpt=True) == ("a 1", "(見つからない)")
+    assert compare(["a 1", "...", "c"], ["a 1", "b", "c"], excerpt=True) is None
+    assert compare(["a 1", "c"], ["a 1", "b", "c"], excerpt=True) == ("a 1", "(この行の並びが無い)") # 飛んだ行は ... で書く
+    assert compare(["c", "...", "a 1"], ["a 1", "c"], excerpt=True) == ("c", "(この行の並びが無い)")
 
 
 def test_empty_excerpt_is_a_diff_not_a_match(tmp_path):
@@ -163,13 +164,22 @@ def test_output_directive_checks_fragments_as_excerpts_and_runs_the_command_once
     md = tmp_path / "c.md"
     md.write_text(
         "<!-- docs_check: output uv run python -c \"import time; print('a 1'); print('b 2'); print('c 3', time.time() > 0)\" -->\n"
-        "```\na 1\nc 3 True\n```\n\n"
+        "```\na 1\n...\nc 3 True\n```\n\n"
         "<!-- docs_check: output uv run python -c \"import time; print('a 1'); print('b 2'); print('c 3', time.time() > 0)\" -->\n"
         "```\nb 9\n```\n"
     )
     u, _ = extract(md.read_text())
-    assert [(x.excerpt, x.expected) for x in u] == [(True, ["a 1", "c 3 True"]), (True, ["b 9"])]
+    assert [(x.excerpt, x.expected) for x in u] == [(True, ["a 1", "...", "c 3 True"]), (True, ["b 9"])]
     assert [r[2] for r in run_file(md, False)] == ["一致", "差"]
+
+
+def test_excerpt_needs_ellipsis_where_lines_are_skipped(tmp_path):
+    md = tmp_path / "c.md"
+    cmd = '<!-- docs_check: output uv run python -c "print(1); print(2); print(3)" -->'
+    md.write_text(f"{cmd}\n```\n1\n3\n```\n")
+    assert run_file(md, False)[0][2] == "差" # 2 を飛ばしたことを書いていない
+    md.write_text(f"{cmd}\n```\n1\n...\n3\n```\n")
+    assert run_file(md, False)[0][2] == "一致"
 
 
 def test_commands_that_need_mujoco_are_skipped_without_it(tmp_path):
