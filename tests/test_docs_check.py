@@ -46,7 +46,7 @@ uv run bar
 
 
 def test_extract_dollar_blocks():
-    u = extract(I)
+    u, _ = extract(I)
     assert [(x.line, x.cmds, x.expected, x.skip) for x in u] == [
         (4, ['uv run python -c "\nprint(1)\n"'], ["1"], "長いので"),
         (8, ["uv run physlearn x a.csv"], ["a.csv: 3 行"], "長いので"),
@@ -54,7 +54,7 @@ def test_extract_dollar_blocks():
 
 
 def test_extract_bash_blocks_pair_with_next_plain_block_only():
-    u = extract(II)
+    u, _ = extract(II)
     assert u[0].cmds == ["uv run python -m foo   # 注釈", "uv run pytest"] and u[0].expected == ["結果 1.50"]
     assert u[1].cmds == ["uv run bar"] and u[1].expected is None  # 間に説明の文があれば組にしない
 
@@ -167,7 +167,7 @@ def test_output_directive_checks_fragments_as_excerpts_and_runs_the_command_once
         "<!-- docs_check: output uv run python -c \"import time; print('a 1'); print('b 2'); print('c 3', time.time() > 0)\" -->\n"
         "```\nb 9\n```\n"
     )
-    u = extract(md.read_text())
+    u, _ = extract(md.read_text())
     assert [(x.excerpt, x.expected) for x in u] == [(True, ["a 1", "c 3 True"]), (True, ["b 9"])]
     assert [r[2] for r in run_file(md, False)] == ["一致", "差"]
 
@@ -184,11 +184,54 @@ def test_commands_that_need_mujoco_are_skipped_without_it(tmp_path):
 
 
 def test_chapters_keep_their_checked_blocks():
-    """章ごとの「比べる対象」の数。文を直して出力のブロックがコマンドから外れると（行末の「:」を「。」にするなど）、
-    差は 0 のまま黙って減る。数を変えたら、意図したものか確かめてここを直す。"""
+    """章ごとの「比べる対象」の数（出力のブロック, 数字の印）。文を直して出力のブロックがコマンドから外れると
+    （行末の「:」を「。」にするなど）、差は 0 のまま黙って減る。数を変えたら、意図したものか確かめてここを直す。"""
     from physlearn.docs_check import TARGETS
 
-    n = {f.name: sum(u.expected is not None for u in extract(f.read_text())) for f in TARGETS}
-    assert n == {"04-sim.md": 1, "05-real2sim.md": 10, "06-sim2real.md": 7, "07-loop.md": 5, "08-mujoco.md": 1,
-                 "11-imu-lab.md": 3, "12-fake-xiao.md": 5, "13-motor-physics.md": 4, "14-fit-check.md": 6,
-                 "15-mismatch.md": 7, "16-enclosure.md": 1, "solutions.md": 5, "README.md": 1, "bringup.md": 0}
+    n = {f.name: (sum(u.expected is not None for u in extract(f.read_text())[0]), len(extract(f.read_text())[1]))
+         for f in TARGETS}
+    assert n == {"04-sim.md": (1, 0), "05-real2sim.md": (10, 0), "06-sim2real.md": (7, 0), "07-loop.md": (5, 0),
+                 "08-mujoco.md": (1, 0), "11-imu-lab.md": (3, 0), "12-fake-xiao.md": (5, 0),
+                 "13-motor-physics.md": (4, 1), "14-fit-check.md": (6, 0), "15-mismatch.md": (7, 1),
+                 "16-enclosure.md": (1, 0), "solutions.md": (5, 0), "README.md": (1, 0), "bringup.md": (0, 0)}
+
+def test_number_marks_check_the_next_blocks_output(tmp_path):
+    md = tmp_path / "c.md"
+    md.write_text(
+        "<!-- docs_check: number 半 四分の一 -->\n"
+        "| 代役 | drift |\n| --- | --- |\n| A | 0.5 |\n| B | 0.25 |\n"
+        "<!-- docs_check: end -->\n\n"
+        "```\n$ uv run python -c \"print(2/4); print(1/4)\"\n0.5\n0.25\n```\n"
+    )
+    rows = run_file(md, False)
+    assert [r[2] for r in rows] == ["一致", "一致"]
+    assert rows[0][1] == "数字 2 個"
+
+
+def test_number_marks_flag_a_number_the_output_lost(tmp_path):
+    md = tmp_path / "c.md"
+    md.write_text(
+        "<!-- docs_check: number tau 63%の値 -->\n| 0.0673 | 999 |\n<!-- docs_check: end -->\n\n"
+        "```\n$ uv run python -c \"print(0.0673)\"\n0.0673\n```\n"
+    )
+    rows = run_file(md, False)
+    assert rows[0][2] == "差" and "63%の値" in rows[0][3][0]  # 名前で、どの数字かを言う
+
+
+def test_number_marks_need_one_name_per_number(tmp_path):
+    md = tmp_path / "c.md"
+    md.write_text(
+        "<!-- docs_check: number a b c -->\n| 0.0673 |\n<!-- docs_check: end -->\n\n"
+        "```\n$ uv run python -c \"print(0.0673)\"\n0.0673\n```\n"
+    )
+    rows = run_file(md, False)
+    assert rows[0][2] == "差" and "合わない" in rows[0][3][0]
+
+
+def test_number_mark_without_end_is_an_error():
+    try:
+        extract("<!-- docs_check: number a -->\n1\n")
+    except ValueError as e:
+        assert "end" in str(e)
+    else:
+        raise AssertionError("end の無い印を通してしまった")
