@@ -15,6 +15,11 @@ CI に入れるなら main への push だけ（`permissions: contents: read`・
        言語指定なしのブロックが期待する出力。言語指定が `text` のブロックは「抜粋」で、行を順に含んでいれば一致とする。
   (iii) ブロックの直前に `<!-- docs_check: output uv run ... -->`: そのブロック（言語指定なし）を、そのコマンドの出力の「抜粋」として見る
        （断片だけを貼った章用。同じコマンドは 1 つの章で 1 回だけ走らせる）。
+  (iv) 表や本文の数字に `<!-- docs_check: number 名前 ... -->` を書き、`<!-- docs_check: end -->` で閉じる。
+       区間の数字（コードブロックの中は数えない）を現れた順に名前と 1 対 1 で結び、すぐ下のブロック（無ければすぐ上の
+       ブロック）の出力に同じ数字があるかを見る。比べ方は (i)〜(iii) の数字と同じ。次の数字は比べない: コマンドの引数に
+       ある数字（その場の設定）、名前の最後に `?` を付けた数字（数を数えるだけ。外部の資料から取った値など）、2019〜2099 の
+       4 桁（年）。名前の数と数字の数が合わなければ「差」。`end` を書き忘れると extract が ValueError を出す。
 飛ばす: ブロックの直前に `<!-- docs_check: skip 理由 -->`。印が無くても `--port`・`fakexiao`・`pytest` は飛ばし、
        それが書くファイルを読む後続のコマンドも飛ばす。`--extra mujoco` は `--mujoco` のときだけ走らせる。
 比較: 数字は期待の最後の桁の半分 + 1e-9 以内で一致（小数点も指数も無い整数は厳密に一致）、数字以外は完全一致、
@@ -45,8 +50,17 @@ TARGETS = [*(sorted(ROOT.glob(f"doc/textbook/{n}-*.md"))[0] for n in
 NUM = re.compile(r"[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?")
 SKIP_MARK = re.compile(r"<!--\s*docs_check:\s*skip\b(.*?)-->")
 OUT_MARK = re.compile(r"<!--\s*docs_check:\s*output\s+(uv run\b.*?)\s*-->")
+# 表・本文の数字を、印で見張る（印の行から end の行まで。区間はすぐ下かすぐ上のブロックの出力と比べる）
+NUM_MARK = re.compile(r"<!--\s*docs_check:\s*number\s+(.+?)\s*-->")
+END_MARK = re.compile(r"<!--\s*docs_check:\s*end\s*-->")
 SHELL_OP = re.compile(r"[;&|<>\$`\n]")
 
+
+@dataclass
+class Numbers:
+    line: int  # 印の行（ファイル内、1 始まり）
+    ids: list  # 区間の数字に付ける名前（現れた順）
+    lines: list  # 区間の中身（印の行の次から end の行まで）
 
 @dataclass
 class Unit:
@@ -76,7 +90,7 @@ def _commands(lines):
 
 
 def extract(text):
-    """Markdown の文字列から Unit の一覧を作る。"""
+    """Markdown の文字列から、Unit の一覧と数字の印の一覧（(Unit の一覧, 数字の印の一覧)）を作る。"""
     lines = text.split("\n")
     blocks, i = [], 0  # (開きの添字, 言語, 中身, 閉じの添字, 飛ばす理由)
     while i < len(lines):
@@ -94,7 +108,7 @@ def extract(text):
         o = OUT_MARK.search(lines[k]) if k >= 0 else None
         blocks.append((i, m.group(1), lines[i + 1:j], j, s and (s.group(1).strip() or "理由なし"), o and o.group(1)))
         i = j + 1
-    units = []
+    units, numbers = [], _numbers(lines)
     for n, (start, lang, body, end, skip, out_cmd) in enumerate(blocks):
         first = next((l for l in body if l.strip()), "")
         if out_cmd and lang == "":  # (iii)
@@ -120,7 +134,48 @@ def extract(text):
                         not l.strip() or l.startswith("#") or l.rstrip().endswith((":", "：")) for l in between):
                     exp, excerpt = b2, l2 == "text"
             units.append(Unit(start + 2 + cmds[0][0], [c for _, c in cmds], exp, excerpt, skip))
-    return units
+    return units, numbers
+
+
+def _numbers(lines):
+    """印の行から end の行までの区間を Numbers の一覧にする（コードブロックの中の印は見ない）。end の無い印は ValueError。"""
+    out, fenced, start = [], None, None
+    for i, l in enumerate(lines):
+        if re.match(r"\s*```", l):
+            fenced = None if fenced is not None else i
+            continue
+        if fenced is not None:
+            continue
+        if start is None:
+            m = NUM_MARK.search(l)
+            if m:
+                start = (i, m.group(1).split())
+        elif END_MARK.search(l):
+            out.append(Numbers(start[0] + 1, start[1], lines[start[0] + 1:i]))
+            start = None
+    if start is not None:
+        raise ValueError(f"{start[0] + 1} 行目の number の印に end の印がありません")
+    return out
+
+
+def number_values(lines, ids):
+    """区間の本文（コードブロックは除く）に出てくる数字を文脈付きで、名前の順に返す。名前の数と数字の数が合わなければ ValueError。"""
+    text, fenced = [], False
+    for l in lines:
+        if re.match(r"\s*```", l):
+            fenced = not fenced
+            continue
+        if not fenced:
+            text.append(l)
+    body = " ".join(text).replace("−", "-")  # 章では全角のマイナスを使うので、符号を拾えるようにそろえる
+    vals = [m.group(0) for m in NUM.finditer(body) if not re.fullmatch(r"[-+]?(?:19|20)\d\d", m.group(0))]
+    if len(vals) != len(ids):  # 数え違いを黙って通さない（表に数字を足したら印の名前も直す）
+        raise ValueError(f"数字が {len(vals)} 個、印の名前が {len(ids)} 個（{', '.join(vals)}）")
+    out = []
+    for m, v in zip(NUM.finditer(body), vals):
+        before = body[max(0, m.start() - 10):m.start()]
+        out.append((v, f"…{before}{v}"))
+    return out
 
 
 def same(exp, act):
@@ -138,6 +193,18 @@ def same(exp, act):
         if abs(float(x) - float(y)) > tol + 1e-9:
             return False
     return True
+
+
+def num_match(x, y):
+    """1 つの数字（文字列）が、出力の数字と同じか。same() と同じ規則（整数は厳密、少数は最後の桁の半分 + 1e-9）。"""
+    try:
+        a, b = float(x), float(y)
+    except ValueError:
+        return False
+    mant, _, ex = x.lower().replace("−", "-").partition("e")
+    dec = len(mant.split(".")[1]) if "." in mant else 0
+    tol = 0 if not ex and "." not in mant else 10 ** (int(ex or 0) - dec) / 2
+    return abs(a - b) <= tol + 1e-9
 
 
 def compare(expected, actual, excerpt=False):
@@ -218,9 +285,12 @@ def run_file(path, mujoco, strict=False):
     """[(行, 先頭行の文字列, 結果, 詳細)] を返す。"""
     rows, missing, cache = [], set(), {}  # cache: 同じコマンドは 1 章で 1 回だけ（(iii) の断片用）。missing: 飛ばしたコマンドが書くはずのファイル
     env = {**os.environ, "PYTHONHASHSEED": "0"}
+    text = Path(path).read_text()
+    units, numbers = extract(text)
+    records = []  # 走らせた（か飛ばした）ブロックの記録。数字の印は、すぐ下のブロックの出力で見る
     with tempfile.TemporaryDirectory() as d:
-        for u in extract(Path(path).read_text()):
-            out, why, ran, head, codes = [], None, False, u.cmds[0].split("\n")[0], []
+        for u in units:
+            out, why, ran, head, codes, used = [], None, False, u.cmds[0].split("\n")[0], [], []
             for cmd in u.cmds:
                 op = shell_op(cmd)  # 引用符の外のシェルの記号。shell=False では意味が変わるので、その行は飛ばす
                 try:
@@ -250,8 +320,10 @@ def run_file(path, mujoco, strict=False):
                     continue
                 codes.append(p.returncode)
                 out += (p.stdout + p.stderr).split("\n")
+                used = list(dict.fromkeys(used + argv))  # 走らせたコマンド（cache で 2 回目以降も引く）
                 head = head if ran else cmd.split("\n")[0]
                 ran = True
+            records.append((u.line, "run", out, used) if ran else (u.line, "skip", why or "飛ばした", []))
             if u.expected is None:
                 continue
             if not ran:
@@ -262,7 +334,50 @@ def run_file(path, mujoco, strict=False):
             if diff is None and bad and not re.search(r"Error|Traceback|usage:|error:", "\n".join(u.expected)):
                 diff = ("(終了コード 0)", f"(終了コード {bad[0]})")
             rows.append((u.line, head, "一致" if diff is None else "差", diff))
+    for nm in numbers:  # 表・本文の数字は、すぐ下のブロック（無ければすぐ上）の出力で見る
+        end_line = nm.line + len(nm.lines)
+        after = [r for r in records if r[0] > end_line][:1]
+        before = [r for r in records if r[0] < nm.line][-1:]
+        rows.append(numbers_row(nm, after + before))
+    rows.sort(key=lambda r: r[0])  # 数字の印はブロックの後で足すので、行の順に戻す
     return rows
+
+
+def numbers_row(nm, records):
+    """印の区間の数字を、となりのブロック（下、無ければ上）の出力と比べる。
+
+    コマンドの引数にある数字は、その場の設定なので比べない。名前の最後に ? を付けた数字は、数を数えるだけで比べない。
+    """
+    try:
+        vals = number_values(nm.lines, nm.ids)
+    except ValueError as e:
+        return (nm.line, f"数字の印 {len(nm.ids)} 個", "差", ("印の数と数字の数が合わない", str(e)))
+    head, best, reason = f"数字 {len(vals)} 個", None, None
+    for rec in records:
+        if rec[1] == "skip":
+            reason = reason or rec[2]
+            continue
+        miss = missing_numbers(vals, nm.ids, rec[2], rec[3])
+        if not miss:
+            return (nm.line, head, "一致", None)
+        if best is None or len(miss) < len(best):  # 食い違うときは、合う数字が多い側の食い違いを言う
+            best = miss
+    if best is not None:
+        return (nm.line, head, "差", ("、".join(best), "出力の数字に無い"))
+    return (nm.line, head, "飛ばした", reason or "比べる出力のブロックが無い")
+
+
+def missing_numbers(vals, ids, out, known):
+    """出力に無い数字の名前を返す。"""
+    act = [m.group(0) for o in out for m in NUM.finditer(o.replace("−", "-"))]
+    args = [m.group(0) for k in known for m in NUM.finditer(k.replace("−", "-"))]  # コマンドの中の数字（設定）
+    miss = []
+    for name, (v, ctx) in zip(ids, vals):
+        if name.endswith("?") or any(num_match(v, k) for k in args):
+            continue
+        if not any(a == v or num_match(v, a) for a in act):
+            miss.append(f"{name}（{ctx}）")
+    return miss
 
 
 def main(argv=None):
