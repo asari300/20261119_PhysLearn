@@ -24,6 +24,8 @@ CI に入れるなら main への push だけ（`permissions: contents: read`・
        それが書くファイルを読む後続のコマンドも飛ばす。`--extra mujoco` は `--mujoco` のときだけ走らせる。
 比較: 数字は期待の最後の桁の半分 + 1e-9 以内で一致（小数点も指数も無い整数は厳密に一致）、数字以外は完全一致、
      `...` を含む期待の行は飛ばす、空行は無視。抜粋の期待が空（か `...` の行だけ）なら、何も確かめていないので「差」。
+抜粋は行のまとまりで比べる。`...` だけの行は「ここで行が飛ぶ」の印で、`...` で区切ったまとまりは、それぞれ実際の行の
+連続した並びに一致する（順番は保つ）。`...` を書かずに飛んだ行があると「差」。
 `--mujoco` なしのとき、`ModuleNotFoundError: No module named 'mujoco'`・「mujoco が入っていない」で落ちたコマンドと `--plant mujoco`・`--real mujoco` は「飛ばした（mujoco なし）」。
 終了コード: コマンドが 0 以外で終わったのに、期待が例外・usage を見せていなければ「差」。
 期待に Error・Traceback・usage:・error: があれば、失敗を見せる例として通す。
@@ -207,21 +209,44 @@ def num_match(x, y):
     return abs(a - b) <= tol + 1e-9
 
 
+def compare_excerpt(exp, act):
+    """抜粋を行のまとまりで比べる。`...` の行は「ここで行が飛ぶ」の印。
+
+    `...` で区切ったまとまりは、それぞれ実際の行の連続した並びに一致しなければならない（順番は保つ）。
+    まとまりの間には 1 行以上の飛びが要る（`...` の所で実際の行が続いていたら「差」）。
+    `...` を書かずに飛んだ行があると「差」。抜粋の期待が空か `...` だけなら、何も確かめていないので「差」。
+    """
+    if not exp or all(e.strip() == "..." for e in exp):
+        return "(抜粋の期待が空か ... だけ)", "(何も確かめていない)"
+    groups, cur = [], []
+    for e in exp:
+        if e.strip() == "...":
+            if cur:
+                groups.append(cur)
+            cur = []
+        else:
+            cur.append(e)
+    if cur:
+        groups.append(cur)
+    pos = 0
+    for n, g in enumerate(groups):
+        nxt = groups[n + 1][0] if n + 1 < len(groups) else None
+        # 次のまとまりの先頭の行は、このまとまりの終わりを越えた所に要る（境目が 1 行以上ずれる）
+        start = next((s for s in range(pos, len(act) - len(g) + 1)
+                      if all(same(g[i], act[s + i]) for i in range(len(g))) and
+                      (nxt is None or any(same(nxt, a) for a in act[s + len(g):]))), None)
+        if start is None:
+            return g[0], "(この行の並びが無い)"
+        pos = start + len(g)
+    return None
+
+
 def compare(expected, actual, excerpt=False):
     """一致なら None、食い違えば最初の (期待の行, 実際の行)。"""
     exp = [l.rstrip() for l in expected if l.strip()]
     act = [l.rstrip() for l in actual if l.strip()]
-    if excerpt:  # shortcut: 抜粋は順序つきの部分列で見る。行の途中の省略には対応しない
-        if all(e.strip() == "..." for e in exp):  # 空か ... だけでは何も確かめていないので、一致にしない
-            return "(抜粋の期待が空か ... だけ)", "(何も確かめていない)"
-        i = 0
-        for e in exp:
-            while i < len(act) and not same(e, act[i]):
-                i += 1
-            if i == len(act):
-                return e, "(見つからない)"
-            i += 1
-        return None
+    if excerpt:
+        return compare_excerpt(exp, act)
     for e, a in zip_longest(exp, act):
         if e is None or a is None or not same(e, a):
             return e or "(なし)", a or "(なし)"
