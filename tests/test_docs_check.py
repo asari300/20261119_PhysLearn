@@ -134,16 +134,29 @@ def test_plain_commands_still_run_without_a_shell(tmp_path):
     assert [x[2] for x in run_file(md, False)] == ["一致", "一致"]
 
 
-def test_strict_flags_nonzero_exit_and_missing_file(tmp_path):
+def test_nonzero_exit_is_a_diff_by_default(tmp_path):
     md = tmp_path / "c.md"
     md.write_text(
         "```\n$ uv run python -c \"print(0.12); raise SystemExit(3)\"\n0.12\n```\n\n"
-        "```\n$ uv run python -c \"open('nope.csv')\"\nok\n```\n"
+        "```\n$ uv run python -c \"print('ok')\"\nok\n```\n"
     )
-    assert [r[2] for r in run_file(md, False)] == ["一致", "飛ばした"]  # 従来の判定（誤りを含む）は既定のまま
-    r = run_file(md, False, strict=True)
-    assert r[0][2] == "差" and "終了コード 3" in r[0][3][1]
-    assert r[1][2] == "差"  # 飛ばしたコマンドの出力でない FileNotFoundError は本物のバグ
+    r = run_file(md, False)
+    assert r[0][2] == "差" and "終了コード 3" in r[0][3][1]  # 出力が合っていても 0 以外で終わったら「差」
+    assert r[1][2] == "一致"
+
+
+def test_expected_failure_output_passes_despite_the_exit_code(tmp_path):
+    md = tmp_path / "c.md"
+    md.write_text('```\n$ uv run python -c "raise SystemExit(\'Traceback: 使い方の例\')"\n'
+                  "Traceback: 使い方の例\n```\n")
+    assert [r[2] for r in run_file(md, False)] == ["一致"]  # 期待が例外を見せているなら、失敗を見せる例として通す
+
+
+def test_strict_only_tightens_missing_input_files(tmp_path):
+    md = tmp_path / "c.md"
+    md.write_text("```\n$ uv run python -c \"open('nope.csv')\"\nok\n```\n")
+    assert [r[2] for r in run_file(md, False)] == ["飛ばした"]  # 章に入力ファイルを作る手順が無いだけ
+    assert [r[2] for r in run_file(md, False, strict=True)] == ["差"]  # 飛ばしたコマンドの出力でないなら本物のバグ
 
 
 def test_output_directive_checks_fragments_as_excerpts_and_runs_the_command_once(tmp_path):

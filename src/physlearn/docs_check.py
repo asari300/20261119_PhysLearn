@@ -6,7 +6,7 @@
      `$(...)`・`$VAR`・バッククォートを含むコマンドは「飛ばした」（シェルなら意味が変わるため）。語の先頭の `#` から行末までは注釈として落とす。
      それでも章に書いたコードそのものは走る。信頼できない章（第三者の PR）に対して回さない。
 CI に入れるなら main への push だけ（`permissions: contents: read`・シークレット無し）。`--strict` は `uv run` で始まらない
-コマンドを飛ばし、終了コードを見るが、守りとしては不十分（`uv run` の引数は信用している）。
+コマンドを飛ばすが、守りとしては不十分（`uv run` の引数は信用している）。
 
 対象の書き方（章のコードブロックの形）:
   (i)  `$ ` で始まる行から始まるブロック: `$ ` の行がコマンド、次の `$ ` の行かブロックの終わりまでが期待する出力。
@@ -20,8 +20,10 @@ CI に入れるなら main への push だけ（`permissions: contents: read`・
 比較: 数字は期待の最後の桁の半分 + 1e-9 以内で一致（小数点も指数も無い整数は厳密に一致）、数字以外は完全一致、
      `...` を含む期待の行は飛ばす、空行は無視。抜粋の期待が空（か `...` の行だけ）なら、何も確かめていないので「差」。
 `--mujoco` なしのとき、`ModuleNotFoundError: No module named 'mujoco'`・「mujoco が入っていない」で落ちたコマンドと `--plant mujoco`・`--real mujoco` は「飛ばした（mujoco なし）」。
---strict（既定は無効。正しく書いた章でも「差」が増えうる）: コマンドが 0 以外の終了コードなのに期待が例外・usage を見せていなければ「差」、
-     FileNotFoundError は飛ばしたコマンドが作るはずのファイルの名前が stderr にあるときだけ「飛ばした」、`uv run` 以外は飛ばす。
+終了コード: コマンドが 0 以外で終わったのに、期待が例外・usage を見せていなければ「差」。
+期待に Error・Traceback・usage:・error: があれば、失敗を見せる例として通す。
+--strict（既定は無効）: 次の 2 つを引き締める。
+    FileNotFoundError は飛ばしたコマンドが作るはずのファイルの名前が stderr にあるときだけ「飛ばした」、「uv run」以外を飛ばす。
 """
 
 import argparse
@@ -257,7 +259,7 @@ def run_file(path, mujoco, strict=False):
                 continue
             diff = compare(u.expected, out, u.excerpt)
             bad = [c for c in codes if c]
-            if strict and diff is None and bad and not re.search(r"Error|Traceback|usage:|error:", "\n".join(u.expected)):
+            if diff is None and bad and not re.search(r"Error|Traceback|usage:|error:", "\n".join(u.expected)):
                 diff = ("(終了コード 0)", f"(終了コード {bad[0]})")
             rows.append((u.line, head, "一致" if diff is None else "差", diff))
     return rows
