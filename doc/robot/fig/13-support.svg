@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 500" width="720" height="500" font-family="sans-serif" role="img" aria-label="4 足の支持多角形と重心の投影">
+<title>4 足の支持多角形と重心の投影</title>
+<rect width="720" height="500" fill="#fff"/>
+<rect x="60" y="170" width="240" height="140" rx="8" fill="#f4f4f4" stroke="#333"/>
+<polyline points="80,407.6 280,72.4" fill="#05a" fill-opacity="0.15" stroke="#05a" stroke-width="2"/>
+<line x1="280" y1="170" x2="280" y2="72.4" stroke="#777" stroke-width="3"/>
+<circle cx="280" cy="72.4" r="9" fill="#05a" stroke="#05a" stroke-width="2"/>
+<text x="280" y="57.4" font-size="13" text-anchor="middle" fill="#111">l0</text>
+<line x1="80" y1="170" x2="80" y2="72.4" stroke="#777" stroke-width="3"/>
+<circle cx="80" cy="72.4" r="9" fill="#fff" stroke="#05a" stroke-width="2"/>
+<text x="80" y="57.4" font-size="13" text-anchor="middle" fill="#111">l1</text>
+<line x1="280" y1="310" x2="280" y2="407.6" stroke="#777" stroke-width="3"/>
+<circle cx="280" cy="407.6" r="9" fill="#fff" stroke="#05a" stroke-width="2"/>
+<text x="280" y="432.6" font-size="13" text-anchor="middle" fill="#111">r0</text>
+<line x1="80" y1="310" x2="80" y2="407.6" stroke="#777" stroke-width="3"/>
+<circle cx="80" cy="407.6" r="9" fill="#05a" stroke="#05a" stroke-width="2"/>
+<text x="80" y="432.6" font-size="13" text-anchor="middle" fill="#111">r1</text>
+<path d="M195.2 240 H213.2 M204.2 231 V249" stroke="#c00" stroke-width="3" fill="none"/>
+<circle cx="180" cy="240" r="3" fill="#111"/>
+<text x="180" y="18" font-size="15" text-anchor="middle" fill="#111">トロット（l0 と r1 が接地）</text>
+<text x="180" y="462" font-size="13" text-anchor="middle" fill="#111">線から重心まで 20.8 mm（余裕 -20.8 mm）</text>
+<rect x="420" y="170" width="240" height="140" rx="8" fill="#f4f4f4" stroke="#333"/>
+<polygon points="440,407.6 640,407.6 440,72.4" fill="#05a" fill-opacity="0.15" stroke="#05a" stroke-width="2"/>
+<line x1="640" y1="170" x2="640" y2="72.4" stroke="#777" stroke-width="3"/>
+<circle cx="640" cy="72.4" r="9" fill="#fff" stroke="#05a" stroke-width="2"/>
+<text x="640" y="57.4" font-size="13" text-anchor="middle" fill="#111">l0</text>
+<line x1="440" y1="170" x2="440" y2="72.4" stroke="#777" stroke-width="3"/>
+<circle cx="440" cy="72.4" r="9" fill="#05a" stroke="#05a" stroke-width="2"/>
+<text x="440" y="57.4" font-size="13" text-anchor="middle" fill="#111">l1</text>
+<line x1="640" y1="310" x2="640" y2="407.6" stroke="#777" stroke-width="3"/>
+<circle cx="640" cy="407.6" r="9" fill="#05a" stroke="#05a" stroke-width="2"/>
+<text x="640" y="432.6" font-size="13" text-anchor="middle" fill="#111">r0</text>
+<line x1="440" y1="310" x2="440" y2="407.6" stroke="#777" stroke-width="3"/>
+<circle cx="440" cy="407.6" r="9" fill="#05a" stroke="#05a" stroke-width="2"/>
+<text x="440" y="432.6" font-size="13" text-anchor="middle" fill="#111">r1</text>
+<path d="M555.2 240 H573.2 M564.2 231 V249" stroke="#c00" stroke-width="3" fill="none"/>
+<circle cx="540" cy="240" r="3" fill="#111"/>
+<text x="540" y="18" font-size="15" text-anchor="middle" fill="#111">クロール（前の脚 l0 を上げた）</text>
+<text x="540" y="462" font-size="13" text-anchor="middle" fill="#111">重心が三角形の外（余裕 -20.8 mm）</text>
+<text x="360" y="486" font-size="13" text-anchor="middle" fill="#111">青の丸 = 接地、白の丸 = 振り出し、青の面や線 = 支持多角形、赤の十字 = 重心の投影、黒の点 = 胴の中心。右が前</text>
+</svg>

@@ -1,5 +1,5 @@
 {"commands": [
-  {"command": "parameters.add", "params": {"name": "TBD_plate_w", "expression": "120", "comment": "仮の値(assumed): 板の幅(x)。MJCF の chassis と同じ。車体は Robo Base Mini 2WD に決まったが上板は未測定。届いて測ったら直す"}},
+  {"command": "parameters.add", "params": {"name": "TBD_plate_w", "expression": "120", "comment": "仮の値(assumed): 板の幅(x)。MJCF の chassis と同じ。車体は FT-DC-002（板 100 x 80）に決まった。この値は板より大きい。届いて測ったら直す"}},
   {"command": "parameters.add", "params": {"name": "TBD_plate_d", "expression": "90", "comment": "仮の値(assumed): 板の奥行(y)。同上"}},
   {"command": "parameters.add", "params": {"name": "plate_t", "expression": "3", "comment": "assumed: 板厚。作る材料で決まる"}},
   {"command": "parameters.add", "params": {"name": "xiao_w", "expression": "20.955", "comment": "datasheet: XIAO nRF52840 の外形 20.955 x 17.78 mm (Seeed の基板データ。dimensions.csv)"}},

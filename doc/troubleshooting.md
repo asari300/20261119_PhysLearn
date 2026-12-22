@@ -82,6 +82,33 @@
 - **片方しか回らない。** 回らない側の IN1/IN2 の結線（D0/D1 が左、D2/D3 が右）とモーターの線を見る。`jog --left 0.3` と `--right 0.3` を別々に。（文書より: [03 章 3.2](textbook/03-hardware-firmware.md)）
 - **逆向きに回る。** → そのモーターの 2 本の線を入れ替える（ソフトで直さない）。PC 側からの確認: `jog --right 0.3` は `gz` が正、`--left 0.3` は負が正しい。偽の XIAO では正（約 +0.58）と負（約 −0.4）が出た。✔ 再現（数は実行ごとに少し変わる）。（[03 章 3.2・3.9](textbook/03-hardware-firmware.md)、[bringup 段 5](bringup.md)）
 - **小さい duty では回らない。** デッドバンド。回り出す duty を `M 0.05 0.05`、`M 0.1 0.1` … で見て、同定の `deadband` と比べる。（文書より: [bringup 段 5](bringup.md)）
+- **低い duty でほとんど力が出ない（fast decay の恐れ）。**【推測。実機で起きるかは未確認】
+  - 症状: `M 0.2 0.2`（同定の指令の最小）でも回らない。`sysid` の `deadband` が公称の 0.05 よりずっと大きい。
+  - 見立て: スケッチは fast decay で、約 62.7 kHz の PWM の休みは空転になる。休みの間、巻線の電流は電源へ戻って減る。周期が約 16 µs と短いので、低い duty では電流が途切れてトルクが出ないかもしれない（モーターのインダクタンスは測っていない）。
+  - DRV8835 の IN/IN モード（MODE を GND）の真理値表（[TI SLVSB18H](https://www.ti.com/lit/ds/symlink/drv8835.pdf) Table 3、2026-12-23 確認）:
+
+    | IN1 | IN2 | OUT1 | OUT2 | 動き |
+    | --- | --- | --- | --- | --- |
+    | 0 | 0 | Z | Z | 空転 (coast) |
+    | 0 | 1 | L | H | 逆転 |
+    | 1 | 0 | H | L | 正転 |
+    | 1 | 1 | L | L | ブレーキ |
+
+  - 確かめ方: 先に上の「何度やっても回らない」の配線を確かめる。次に、モーターをドライバーから外して電池と直結し、回ることを見る。回るなら、下のように slow decay に変えて、回り出す duty を前後で比べる。はっきり下がれば、fast decay が原因だったと判断する。
+  - slow decay に変える手順【未確認。コンパイルも実機も試していない】:
+    1. `firmware/xiao_imu_drive/xiao_imu_drive.ino` の `drive()` の中身を次にする。回す向きの入力は HIGH のままにし、反対側に反転した PWM を入れる。PWM の休みは 1・1（ブレーキ）になる。duty 0 は 0・0（空転）のままなので、停止とウォッチドッグの動きは変わらない。
+
+       ```c
+       int pwm = (int)(fabsf(d) * 255 + 0.5);
+       int hi = pwm > 0 ? 255 : 0;  // duty 0 は両方 0（空転）
+       analogWrite(in1, d < 0 ? hi - pwm : hi);
+       analogWrite(in2, d > 0 ? hi - pwm : hi);
+       ```
+
+    2. 書き込む（[03 章 3.3](textbook/03-hardware-firmware.md)）。
+    3. 車輪を浮かせて、[bringup 段 5](bringup.md) をやり直す（向き、0.2 秒で止まること、duty の上限）。
+    4. 変える前のログは混ぜない。同定のログ（bringup 段 6・7）を取り直す。
+    5. そのまま使うなら、[protocol](protocol.md) の「duty からピンへ」と 03 章 3.2 の fast decay の記述を直し、ADR に残す。
 - **走らせているうちに止まる・ログが途切れる。** ウォッチドッグ。PC のプログラムが落ちた、USB が抜けた、壊れた行が続いた（壊れた行は延長しない）。電池切れや XIAO のリセットでも止まる。→ 端末で `# ERR` と `I` の行が続いているか。時刻が戻っていないか（上の `MCU の時刻が戻った`）。（文書より: [protocol](protocol.md)、[09 章](textbook/09-safety.md)）
 - **XIAO がリセットされる・IMU の値が乱れる。** モーターの電流で電圧が揺れる。モーター電源を XIAO の 3V3/5V から取っていないか、GND が共通か、VCC・VM の近くにコンデンサがあるかを見る。（文書より: [09 章 電源](textbook/09-safety.md)、[03 章 3.2](textbook/03-hardware-firmware.md)）
 - **ドライバーやモーターが熱い・回りが断続する。** DRV8835 は 1 ch 連続 1.5 A。トリップ電流を超えると約 1 ms 切れて自動で戻り、外へは知らせない。モーターのストール電流は未測定。→ 車輪を指で止めない。電流を測る手順は [03 章 3.2](textbook/03-hardware-firmware.md)。

@@ -1,0 +1,39 @@
+{"commands": [
+  {"command": "parameters.add", "params": {"name": "torso_l", "expression": "240", "comment": "仮の値: 胴の長さ(x)。4足 240、6足 300、8足 340"}},
+  {"command": "parameters.add", "params": {"name": "torso_w", "expression": "140", "comment": "仮の値: 幅(y)"}},
+  {"command": "parameters.add", "params": {"name": "torso_h", "expression": "40", "comment": "仮の値: 高さ(z)"}},
+  {"command": "parameters.add", "params": {"name": "n_side", "expression": "2", "unit": "", "comment": "片側の脚の本数。4足 2、6足 3、8足 4（2 以上）"}},
+  {"command": "parameters.add", "params": {"name": "wall", "expression": "2.4", "comment": "仮の値: 壁と天板の厚さ"}},
+  {"command": "parameters.add", "params": {"name": "corner_r", "expression": "8", "comment": "仮の値: 縦の角の丸め"}},
+  {"command": "parameters.add", "params": {"name": "TBD_screw_d", "expression": "3.4", "comment": "仮の値: M3 の通し穴"}},
+  {"command": "parameters.add", "params": {"name": "TBD_hip_px", "expression": "20", "comment": "仮の値(未確認): 脚の付け根の台座を留める穴の x 間隔。サーボ本体の固定穴ではない（本体の固定は未設計）"}},
+  {"command": "parameters.add", "params": {"name": "TBD_hip_py", "expression": "10", "comment": "仮の値(未確認): 同 y 間隔"}},
+  {"command": "parameters.add", "params": {"name": "hip_end", "expression": "25", "comment": "仮の値: 胴の前後の端から、端の脚の付け根の中心まで"}},
+  {"command": "parameters.add", "params": {"name": "hip_side", "expression": "14", "comment": "仮の値: 胴の側面から付け根の中心まで"}},
+  {"command": "parameters.add", "params": {"name": "TBD_upper_p", "expression": "60", "comment": "仮の値: 上半身を留める 4 穴の間隔（upper_torso.json と同じ値にする）"}},
+  {"command": "parameters.add", "params": {"name": "upper_from_front", "expression": "45", "comment": "仮の値: 前の端から上半身の中心まで"}},
+
+  {"command": "sketch.create", "params": {"plane": "XY"}},
+  {"command": "sketch.rectangle.center", "params": {"center": [0, 0], "corner": ["torso_l/2", "torso_w/2"]}},
+  {"command": "solid.extrude", "params": {"distance": "torso_h", "name": "Box"}},
+  {"command": "solid.fillet", "params": {"edges": [[120, 70, 20], [-120, 70, 20], [-120, -70, 20], [120, -70, 20]], "radius": "corner_r"}},
+  {"command": "solid.shell", "params": {"faces": [[0, 0, 0]], "thickness": "wall"}},
+
+  {"command": "sketch.create", "params": {"plane": "XY", "offset": "torso_h"}},
+  {"command": "sketch.circle.center", "params": {"center": ["torso_l/2 - hip_end + TBD_hip_px/2", "torso_w/2 - hip_side + TBD_hip_py/2"], "diameter": "TBD_screw_d"}},
+  {"command": "sketch.circle.center", "params": {"center": ["torso_l/2 - hip_end - TBD_hip_px/2", "torso_w/2 - hip_side + TBD_hip_py/2"], "diameter": "TBD_screw_d"}},
+  {"command": "sketch.circle.center", "params": {"center": ["torso_l/2 - hip_end + TBD_hip_px/2", "torso_w/2 - hip_side - TBD_hip_py/2"], "diameter": "TBD_screw_d"}},
+  {"command": "sketch.circle.center", "params": {"center": ["torso_l/2 - hip_end - TBD_hip_px/2", "torso_w/2 - hip_side - TBD_hip_py/2"], "diameter": "TBD_screw_d"}},
+  {"command": "solid.extrude", "params": {"distance": "wall", "direction": "negative", "operation": "cut", "name": "HipHoles"}},
+  {"command": "solid.pattern.rectangular", "params": {"features": ["HipHoles"], "dir1": [-1, 0, 0], "count1": "n_side", "spacing1": "(torso_l - 2*hip_end)/(n_side - 1)", "dir2": [0, -1, 0], "count2": 2, "spacing2": "torso_w - 2*hip_side"}},
+
+  {"command": "sketch.create", "params": {"plane": "XY", "offset": "torso_h"}},
+  {"command": "sketch.circle.center", "params": {"center": ["torso_l/2 - upper_from_front + TBD_upper_p/2", "TBD_upper_p/2"], "diameter": "TBD_screw_d"}},
+  {"command": "sketch.circle.center", "params": {"center": ["torso_l/2 - upper_from_front - TBD_upper_p/2", "TBD_upper_p/2"], "diameter": "TBD_screw_d"}},
+  {"command": "sketch.circle.center", "params": {"center": ["torso_l/2 - upper_from_front + TBD_upper_p/2", "-TBD_upper_p/2"], "diameter": "TBD_screw_d"}},
+  {"command": "sketch.circle.center", "params": {"center": ["torso_l/2 - upper_from_front - TBD_upper_p/2", "-TBD_upper_p/2"], "diameter": "TBD_screw_d"}},
+  {"command": "solid.extrude", "params": {"distance": "wall", "direction": "negative", "operation": "cut", "name": "UpperHoles"}},
+
+  {"command": "body.rename", "params": {"body": "Body1", "name": "leg_torso"}},
+  {"command": "material.assign", "params": {"bodies": ["leg_torso"], "material": "PLA"}}
+]}

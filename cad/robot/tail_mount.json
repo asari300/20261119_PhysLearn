@@ -1,0 +1,17 @@
+{"commands": [
+  {"command": "parameters.add", "params": {"name": "base_l", "expression": "30", "comment": "仮の値: 底板の長さ(x)"}},
+  {"command": "parameters.add", "params": {"name": "mount_w", "expression": "30", "comment": "仮の値: 幅(y)"}},
+  {"command": "parameters.add", "params": {"name": "mount_t", "expression": "4", "comment": "仮の値: 板の厚さ"}},
+  {"command": "parameters.add", "params": {"name": "wall_h", "expression": "30", "comment": "仮の値: 立ち壁の高さ（底板の上から）"}},
+  {"command": "parameters.add", "params": {"name": "axis_h", "expression": "22", "comment": "仮の値: しっぽの軸の高さ（底面から）"}},
+  {"command": "parameters.add", "params": {"name": "TBD_shaft_d", "expression": "6", "comment": "仮の値(未確認): サーボの軸まわりの穴の径"}},
+  {"command": "parameters.add", "params": {"name": "TBD_screw_d", "expression": "3.4", "comment": "仮の値: M3 の通し穴"}},
+  {"command": "parameters.add", "params": {"name": "TBD_screw_dy", "expression": "20", "comment": "仮の値: 底板の 2 穴の間隔。plate_mount の穴の位置とは合わせていない"}},
+
+  {"command": "solid.box", "params": {"length": "base_l", "width": "mount_w", "height": "mount_t", "corner": [0, "-mount_w/2", 0], "body_name": "tail_mount"}},
+  {"command": "solid.box", "params": {"length": "mount_t", "width": "mount_w", "height": "wall_h", "corner": [0, "-mount_w/2", "mount_t"], "operation": "join", "name": "Wall"}},
+  {"command": "solid.cylinder", "params": {"diameter": "TBD_shaft_d", "height": "mount_t + 2", "base": [-1, 0, "axis_h"], "axis": "X", "operation": "cut", "name": "Shaft"}},
+  {"command": "solid.cylinder", "params": {"diameter": "TBD_screw_d", "height": "mount_t + 2", "base": ["base_l - 10", "TBD_screw_dy/2", -1], "operation": "cut", "name": "ScrewL"}},
+  {"command": "solid.cylinder", "params": {"diameter": "TBD_screw_d", "height": "mount_t + 2", "base": ["base_l - 10", "-TBD_screw_dy/2", -1], "operation": "cut", "name": "ScrewR"}},
+  {"command": "material.assign", "params": {"bodies": ["tail_mount"], "material": "PLA"}}
+]}

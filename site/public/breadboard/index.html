@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ブレッドボード配線ツール（PhysLearn）</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1d2129;--line:#8a93a3;--btn:#eef1f6;--on:#1d4e89;--onfg:#fff;--ng:#a3141f;--ok:#14602b}
+@media (prefers-color-scheme:dark){:root{--bg:#161a21;--fg:#eceff4;--line:#6b7689;--btn:#2b313d;--on:#9cc8f5;--onfg:#10151d;--ng:#ff9a9f;--ok:#8fdb9f}}
+body{margin:0;padding:12px;background:var(--bg);color:var(--fg);font:15px/1.6 system-ui,sans-serif}
+h1{font-size:1.25rem;margin:0 0 4px}h2{font-size:1.05rem;margin:12px 0 4px}p{margin:4px 0}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+button,select,.file{font:inherit;color:var(--fg);background:var(--btn);border:1px solid var(--line);border-radius:6px;padding:3px 10px;cursor:pointer}
+button[aria-pressed=true]{background:var(--on);color:var(--onfg);border-color:var(--on)}
+:focus-visible{outline:3px solid #e8890c;outline-offset:2px}
+main{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+#left{flex:3 1 560px;max-width:900px}#right{flex:2 1 320px}
+svg.bb{width:100%;height:auto;border:1px solid var(--line);border-radius:8px;touch-action:pinch-zoom;user-select:none}
+#status{min-height:1.6em;font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{border:1px solid var(--line);padding:2px 6px;text-align:left;vertical-align:top}
+ul{margin:4px 0;padding-left:1.2em}.ng{color:var(--ng);font-weight:600}.ok{color:var(--ok)}
+.warn{border:2px solid var(--line);border-radius:6px;padding:6px 10px}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.file:focus-within{outline:3px solid #e8890c}
+</style>
+</head>
+<body>
+<h1>ブレッドボード配線ツール</h1>
+<p>30 行のブレッドボード（EIC-801 相当）に部品と線を置いて、つながりを確かめます。</p>
+<div class="bar" role="group" aria-label="操作">
+  <button id="m-select" aria-pressed="true">選ぶ・動かす</button>
+  <button id="m-wire" aria-pressed="false">線を引く</button>
+  <label>線の色 <select id="color"></select></label>
+  <button id="del">消す (Del)</button>
+  <button id="undo">元に戻す (Ctrl+Z)</button>
+  <button id="clear">全部消す</button>
+</div>
+<div class="bar" role="group" aria-label="部品を置く" id="parts"></div>
+<div class="bar" role="group" aria-label="お手本とファイル">
+  <label>お手本 <select id="example"></select></label>
+  <button id="load-example">お手本を読み込む</button>
+  <button id="save">JSON を保存</button>
+  <label class="file">JSON を読み込む<input type="file" id="file" accept=".json,application/json"></label>
+  <button id="export">SVG を書き出す</button>
+</div>
+<p id="status" role="status"></p>
+<main>
+<div id="left">
+<svg id="board" class="bb" viewBox="0 0 750 650" tabindex="0" role="application" aria-label="ブレッドボード。矢印キーで穴と端子を移動し、Enter で操作します" aria-describedby="help"></svg>
+<p id="help">マウス: クリックかドラッグ。キーボード: 図に移って矢印キーで穴と端子を動き、Enter で決定、Delete で削除、Esc で取り消し。
+「選ぶ・動かす」では、物を選んでから移す先を指定します。同じ色で光る穴は、中でつながっています。</p>
+</div>
+<div id="right">
+<h2>検査</h2>
+<p><label>比べるお手本 <select id="ref"></select></label></p>
+<ul id="checks" aria-live="polite"></ul>
+<div class="warn"><p><strong>検査が通っても、安全は保証されません。</strong>電源を入れる前にテスターで確かめてください。この道具は次を判定しません。</p>
+<ul>
+<li>電流の大きさ（モーターのストール、ブレッドボードの定格、XIAO の 3V3 から取れる量）</li>
+<li>電圧の値（電池が部品の範囲を超えないか）</li>
+<li>LED の向き。電解コンデンサーの向きは、電源と GND に逆につないだときだけ見ます</li>
+<li>XIAO や DRV8835 を逆向きに挿すこと、実物の挿し間違い、接触、はんだ、発熱</li>
+<li>抵抗・LED・コンデンサーを通した先（電池 + から抵抗ごしに信号ピンへ、など）。抵抗の値</li>
+<li>電池ボックス 2 個の直列。直列につなぐと NG になります</li>
+</ul></div>
+<h2>配線の表</h2>
+<table><thead><tr><th>つながる端子</th><th>穴</th></tr></thead><tbody id="nets"></tbody></table>
+</div>
+</main>
+<script>
+/* core:begin DOM に依らない部分。site/scripts/breadboard.test.mjs がここを取り出して試す */
+const ROWS = 30;
+const SLOTS = 8;
+const X = {'L+':0,'L-':1,a:3,b:4,c:5,d:6,e:7,f:10,g:11,h:12,i:13,j:14,'R+':16,'R-':17};
+const COLORS = {red:'赤',black:'黒',yellow:'黄',green:'緑',blue:'青',white:'白',orange:'橙',gray:'灰'};
+const pinList = (col, names) => names.split(' ').map((n, dy) => ({pin:n, col, dy}));
+// kind: dip=ボードをまたぐ / two=2 本足 / off=ボードの外
+const TYPES = {
+  xiao:{name:'XIAO', kind:'dip', rows:7, covers:['e','f','g'], pins:[...pinList('d','D0 D1 D2 D3 D4 D5 D6'), ...pinList('h','5V GND 3V3 D10 D9 D8 D7')]},
+  drv:{name:'DRV8835', kind:'dip', rows:6, covers:[], pins:[...pinList('e','VM AOUT1 AOUT2 BOUT1 BOUT2 GND'), ...pinList('f','VCC MODE AIN1 AIN2 BIN1 BIN2')]},
+  resistor:{name:'抵抗 1kΩ', kind:'two', pins:['1','2'], symmetric:true},
+  led:{name:'LED', kind:'two', pins:['A','K']},
+  cap:{name:'コンデンサー', kind:'two', pins:['+','-']},
+  battery:{name:'電池 単3×4', kind:'off', pins:['+','-']},
+  motor:{name:'モーター', kind:'off', pins:['1','2'], symmetric:true},
+  servo:{name:'サーボ', kind:'off', pins:['信号','V+','GND']},
+  tester:{name:'テスター(電圧)', kind:'off', pins:['V','COM']},
+};
+// 端子の種類。ここに無い足（抵抗・LED・コンデンサー・テスター）は組み合わせの判定に入れない。XIAO の D は 'out'
+const KIND = {'battery.+':'batt', 'xiao.5V':'v5', 'xiao.3V3':'v3', 'drv.VM':'vm', 'servo.V+':'vm', 'drv.VCC':'vcc',
+  'battery.-':'gnd', 'xiao.GND':'gnd', 'drv.GND':'gnd', 'servo.GND':'gnd',
+  'servo.信号':'in', 'drv.MODE':'in', 'drv.AIN1':'in', 'drv.AIN2':'in', 'drv.BIN1':'in', 'drv.BIN2':'in',
+  'drv.AOUT1':'drive', 'drv.AOUT2':'drive', 'drv.BOUT1':'drive', 'drv.BOUT2':'drive', 'motor.1':'motor', 'motor.2':'motor'};
+const KIND_NAME = {batt:'電池の +', v5:'XIAO の 5V', v3:'XIAO の 3V3', vm:'モーターやサーボの電源の入力', vcc:'ロジック電源の入力',
+  gnd:'GND', out:'信号の出力', in:'信号の入力', drive:'ドライバーの出力', motor:'モーター線'};
+// 同じ組にしてよい種類の対。ここに無い対はすべて NG
+const ALLOWED = ['batt vm', 'v3 vcc', 'v3 in', 'vcc in', 'vm vm', 'vcc vcc', 'gnd gnd', 'gnd in', 'out in', 'in in', 'drive motor', 'motor motor'];
+const SOURCES = ['batt', 'v5', 'v3'];
+
+function railRow(r) { return r >= 1 && r <= ROWS && (r - 1) % 6 !== 0; } // 25 穴 = 5 穴 × 5 組
+function parseHole(s) {
+  const m = typeof s === 'string' && /^([a-j]|[LR][+-])([1-9]\d?)$/.exec(s);
+  if (!m) return null;
+  const col = m[1], row = +m[2];
+  return (col.length === 2 ? railRow(row) : row <= ROWS) ? {col, row} : null;
+}
+function strip(col, row) { return col.length === 2 ? col : (col <= 'e' ? 'a-e ' : 'f-j ') + row; }
+/** 部品の足。[{pin, at}]。at は穴の名前か "部品id:ピン" */
+function pinsOf(p) {
+  const t = TYPES[p.type];
+  if (t.kind === 'dip') return t.pins.map(q => ({pin:q.pin, at:q.col + (p.row + q.dy)}));
+  if (t.kind === 'two') return t.pins.map((pin, i) => ({pin, at:p.at[i]}));
+  return t.pins.map(pin => ({pin, at:p.id + ':' + pin}));
+}
+/** 穴・端子 → そこを使っている物。重なっていれば例外 */
+function occupancy(state) {
+  const used = new Map();
+  const put = (at, who) => {
+    if (used.has(at)) throw new Error(at + ' はもう使われています');
+    used.set(at, who);
+  };
+  for (const p of state.parts) {
+    const t = TYPES[p.type];
+    if (t.kind !== 'off') for (const q of pinsOf(p)) put(q.at, {part:p.id, pin:q.pin});
+    if (t.covers) for (const c of t.covers) for (let d = 0; d < t.rows; d++) put(c + (p.row + d), {part:p.id, covered:true});
+  }
+  state.wires.forEach((w, i) => { put(w.a, {wire:i, end:'a'}); put(w.b, {wire:i, end:'b'}); });
+  return used;
+}
+/** 信用できない入力を検査して、知っている項目だけの新しい state を作る */
+function validate(data) {
+  const fail = m => { throw new Error('読み込めません: ' + m); };
+  if (!data || typeof data !== 'object' || data.v !== 1) fail('v が 1 ではありません');
+  if (!Array.isArray(data.parts) || !Array.isArray(data.wires)) fail('parts と wires が配列ではありません');
+  if (data.parts.length > 40 || data.wires.length > 200) fail('部品か線が多すぎます');
+  const ids = new Set(), slots = new Set(), terminals = new Set();
+  const parts = data.parts.map(p => {
+    if (!p || typeof p !== 'object' || !Object.hasOwn(TYPES, p.type)) fail('知らない部品があります');
+    if (typeof p.id !== 'string' || !/^p\d{1,4}$/.test(p.id) || ids.has(p.id)) fail('部品の id が不正か重複しています');
+    ids.add(p.id);
+    const t = TYPES[p.type], out = {id:p.id, type:p.type};
+    if (t.kind === 'dip') {
+      if (!Number.isInteger(p.row) || p.row < 1 || p.row + t.rows - 1 > ROWS) fail(t.name + ' がボードからはみ出ています');
+      out.row = p.row;
+    } else if (t.kind === 'two') {
+      if (!Array.isArray(p.at) || p.at.length !== 2 || !p.at.every(parseHole)) fail(t.name + ' の穴が不正です');
+      out.at = [p.at[0], p.at[1]];
+    } else {
+      if (!Number.isInteger(p.slot) || p.slot < 0 || p.slot >= SLOTS || slots.has(p.slot)) fail(t.name + ' の置き場が不正です');
+      slots.add(p.slot);
+      out.slot = p.slot;
+      for (const q of pinsOf(out)) terminals.add(q.at);
+    }
+    return out;
+  });
+  const wires = data.wires.map(w => {
+    if (!w || typeof w !== 'object' || !Object.hasOwn(COLORS, w.color)) fail('線の色が不正です');
+    for (const at of [w.a, w.b]) if (!parseHole(at) && !terminals.has(at)) fail('線の端が不正です');
+    return {a:w.a, b:w.b, color:w.color};
+  });
+  const state = {v:1, parts, wires};
+  try { occupancy(state); } catch (e) { fail(e.message); }
+  return state;
+}
+/** 同じ種類の中で置いた順の番号を付けた名前 */
+function labels(state) {
+  const count = {}, map = new Map();
+  for (const p of state.parts) {
+    count[p.type] = (count[p.type] || 0) + 1;
+    map.set(p.id, {type:p.type, n:count[p.type]});
+  }
+  for (const l of map.values()) l.name = TYPES[l.type].name + (count[l.type] > 1 ? l.n : '');
+  return map;
+}
+/** ボードの中のつながりと線から、電気的につながる組（ネット）を作る。抵抗・LED・コンデンサーは通り抜けない */
+function netlist(state) {
+  const up = new Map();
+  const root = k => { while (up.has(k)) k = up.get(k); return k; };
+  const join = (a, b) => { a = root(a); b = root(b); if (a !== b) up.set(a, b); };
+  const node = at => { const h = parseHole(at); return h ? strip(h.col, h.row) : at; };
+  for (const w of state.wires) join(node(w.a), node(w.b));
+  const nets = new Map(), lab = labels(state);
+  const net = at => {
+    const k = root(node(at));
+    if (!nets.has(k)) nets.set(k, {key:k, pins:[], holes:[], wired:false});
+    return nets.get(k);
+  };
+  for (const w of state.wires) for (const at of [w.a, w.b]) { const n = net(at); n.wired = true; if (parseHole(at)) n.holes.push(at); }
+  for (const p of state.parts) for (const q of pinsOf(p)) {
+    const n = net(q.at), l = lab.get(p.id);
+    n.pins.push({id:p.id, type:p.type, pin:q.pin, n:l.n, name:l.name});
+    if (parseHole(q.at)) n.holes.push(q.at);
+  }
+  return [...nets.values()];
+}
+const kindPin = q => q.type + '.' + q.pin;
+const pinText = q => q.name + ' ' + q.pin;
+/** お手本と比べるための、置き場所に依らないつながりの一覧 */
+function signature(state) {
+  return netlist(state).filter(n => n.pins.length > 1).map(n =>
+    n.pins.map(q => q.name + (TYPES[q.type].symmetric ? '' : ' ' + q.pin)).sort().join(' — ')).sort();
+}
+function without(a, b) {
+  const rest = b.slice();
+  return a.filter(x => { const i = rest.indexOf(x); if (i < 0) return true; rest.splice(i, 1); return false; });
+}
+const kindOf = q => q.type === 'xiao' && /^D\d/.test(q.pin) ? 'out' : KIND[kindPin(q)];
+/** [{id, ok, msg}] */
+function check(state, ref) {
+  const nets = netlist(state), out = [];
+  const report = (id, title, bad) => out.push({id, ok:!bad.length,
+    msg:title + (bad.length ? ': ' + bad.slice(0, 3).join(' / ') + (bad.length > 3 ? ' ほか ' + (bad.length - 3) + ' 件' : '') : ': 見つかりません')});
+  const list = pins => pins.map(pinText).join(' と ');
+  const has = (n, kinds) => n.pins.some(q => kinds.includes(kindOf(q)));
+  const bad = {short:[], power:[], pair:[]};
+  for (const n of nets) {
+    const pins = n.pins.filter(kindOf);
+    pins.forEach((a, i) => pins.slice(i + 1).forEach(b => {
+      const k = [kindOf(a), kindOf(b)];
+      if (ALLOWED.includes(k[0] + ' ' + k[1]) || ALLOWED.includes(k[1] + ' ' + k[0])) return;
+      const sources = k.filter(x => SOURCES.includes(x)).length;
+      if (sources === 2) bad.power.push(list([a, b]));
+      else if (sources && k.includes('gnd')) bad.short.push(list([a, b]));
+      else bad.pair.push(list([a, b]) + '（' + (k.includes('motor') ? 'ドライバーを通していない。ストール電流の測定のときだけ'
+        : sources && k.includes('vm') ? 'モーターやサーボの電源は XIAO から取らない'
+        : KIND_NAME[k[0]] + 'と' + KIND_NAME[k[1]]) + '）');
+    }));
+  }
+  report('short', '電源と GND の短絡', bad.short);
+  report('power', '違う電源どうしの接続（電池 + と XIAO の 5V・3V3 など）', bad.power);
+  report('pair', 'つないではいけない端子の組', bad.pair);
+
+  const lab = labels(state);
+  const netOf = (id, pin) => nets.find(n => n.pins.some(q => q.id === id && q.pin === pin));
+  // LED だけを通ってつながる組をまとめる。抵抗を通らずに、電流を流せる端が 2 つあれば NG
+  const up = new Map(), root = k => { while (up.has(k)) k = up.get(k); return k; };
+  const leds = state.parts.filter(p => p.type === 'led');
+  for (const p of leds) { const a = root(netOf(p.id, 'A').key), b = root(netOf(p.id, 'K').key); if (a !== b) up.set(a, b); }
+  report('led', 'LED に抵抗が直列に入っていない', leds.filter(p => {
+    const ends = nets.filter(n => root(n.key) === root(netOf(p.id, 'A').key) && has(n, [...SOURCES, 'out', 'drive', 'gnd']));
+    return ends.length > 1 && ends.some(n => has(n, [...SOURCES, 'out', 'drive']));
+  }).map(p => lab.get(p.id).name));
+  report('cap', '電解コンデンサーの向きが逆', state.parts.filter(p => p.type === 'cap' && has(netOf(p.id, '-'), SOURCES) && has(netOf(p.id, '+'), ['gnd'])).map(p => lab.get(p.id).name));
+
+  const used = new Set();
+  for (const n of nets) if (n.wired || new Set(n.pins.map(q => q.id)).size > 1) for (const q of n.pins) used.add(q.id);
+  const grounds = new Map();
+  for (const n of nets) for (const q of n.pins) if (kindOf(q) === 'gnd' && used.has(q.id)) {
+    if (!grounds.has(n.key)) grounds.set(n.key, []);
+    grounds.get(n.key).push(q);
+  }
+  report('gnd', 'GND が共通でない', grounds.size > 1 ? [[...grounds.values()].map(list).join(' | ') + ' が別々です'] : []);
+  if (ref) {
+    const mine = signature(state), want = signature(ref);
+    report('diff', 'お手本との差', [...without(want, mine).map(s => '足りない [' + s + ']'), ...without(mine, want).map(s => '余分 [' + s + ']')]);
+  }
+  return out;
+}
+const W = (a, b, color) => ({a, b, color});
+const EXAMPLES = {
+  led:{name:'LED の点滅（XIAO D10）', state:{v:1,
+    parts:[{id:'p1',type:'xiao',row:2}, {id:'p2',type:'resistor',at:['a14','a18']}, {id:'p3',type:'led',at:['b18','b20']}],
+    wires:[W('j5','b14','yellow'), W('j3','c20','black')]}},
+  servo:{name:'サーボ 1 個（電源は電池から）', state:{v:1,
+    parts:[{id:'p1',type:'xiao',row:2}, {id:'p2',type:'battery',slot:1}, {id:'p3',type:'servo',slot:2}, {id:'p4',type:'cap',at:['L+26','L-26']}],
+    wires:[W('p2:+','L+3','red'), W('p2:-','L-5','black'), W('p3:V+','L+17','red'), W('p3:GND','L-18','black'), W('p3:信号','j7','orange'), W('j3','L-9','black')]}},
+  motors:{name:'DRV8835 + モーター 2 個（03 章の配線）', state:{v:1,
+    parts:[{id:'p1',type:'xiao',row:2}, {id:'p2',type:'drv',row:14}, {id:'p3',type:'battery',slot:1}, {id:'p4',type:'motor',slot:2}, {id:'p5',type:'motor',slot:3}],
+    wires:[W('a2','j16','yellow'), W('a3','j17','green'), W('a4','j18','blue'), W('a5','j19','white'),
+      W('j4','j14','orange'), W('j3','L-9','black'), W('a19','L-20','black'), W('i3','j15','black'),
+      W('p3:+','a14','red'), W('p3:-','L-17','black'),
+      W('p4:1','a15','gray'), W('p4:2','a16','gray'), W('p5:1','a17','gray'), W('p5:2','a18','gray')]}},
+  meter:{name:'電池の電圧を測る（電池だけ）', state:{v:1,
+    parts:[{id:'p1',type:'battery',slot:1}, {id:'p2',type:'tester',slot:5}],
+    wires:[W('p1:+','L+3','red'), W('p1:-','L-3','black'), W('p2:V','L+28','red'), W('p2:COM','L-28','black')]}},
+};
+/* core:end */
+
+(() => {
+const NS = 'http://www.w3.org/2000/svg';
+const P = 20, BX = 200, BY = 40;
+const WIRE = {red:'#d32f2f',black:'#111318',yellow:'#f2b705',green:'#2e8b3d',blue:'#1e73d6',white:'#f5f5f5',orange:'#ef6c00',gray:'#808792'};
+const SVG_STYLE = `
+svg.bb{--paper:#fff;--board:#f1ecdd;--edge:#8d8672;--hole:#55524a;--ink:#1d2129;--body:#2d3648;--bodyink:#fff;--off:#e3e8f1;--halo:#1d2129;--plus:#b71c1c;--minus:#0d47a1;--net:#e8890c;--sel:#b4009e;background:var(--paper);font-family:system-ui,sans-serif}
+@media (prefers-color-scheme:dark){svg.bb{--paper:#161a21;--board:#2a303c;--edge:#6b7689;--hole:#b9c1ce;--ink:#eceff4;--body:#0d1016;--bodyink:#fff;--off:#323a49;--halo:#eceff4;--plus:#ff8a80;--minus:#90caf9;--net:#ffb04a;--sel:#ff7ae6}}
+.bb text{font-size:10px;fill:var(--ink)}.bb .inbody{fill:var(--bodyink);stroke:var(--body);stroke-width:3px;paint-order:stroke;font-size:8px}
+.bb .title{font-size:12px;font-weight:700}.bb .small{font-size:7px}`;
+const $ = id => document.getElementById(id);
+const svg = $('board');
+
+let state = {v:1, parts:[], wires:[]}, history = [], mode = 'select', sel = null, pending = null, cursor = 'a1', saved = JSON.stringify(state);
+
+function el(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const slotBox = s => ({x:s < 4 ? 14 : 596, y:30 + (s % 4) * 152});
+/** 穴か端子の名前 → 図の座標 */
+function pos(at) {
+  const h = parseHole(at);
+  if (h) return {x:BX + X[h.col] * P, y:BY + (h.row - 1) * P};
+  const [id, pin] = at.split(':'), p = state.parts.find(q => q.id === id), b = slotBox(p.slot);
+  return {x:p.slot < 4 ? b.x + 140 : b.x, y:b.y + 42 + TYPES[p.type].pins.indexOf(pin) * 26};
+}
+function allPoints() {
+  const list = [];
+  for (const col of Object.keys(X)) for (let r = 1; r <= ROWS; r++) if (parseHole(col + r)) list.push(col + r);
+  for (const p of state.parts) if (TYPES[p.type].kind === 'off') list.push(...pinsOf(p).map(q => q.at));
+  return list;
+}
+function describe(at) {
+  const lab = labels(state), o = occupancy(state).get(at);
+  if (at.includes(':')) { const [id, pin] = at.split(':'); return lab.get(id).name + ' の端子 ' + pin + (o ? '（線あり）' : ''); }
+  let s = at;
+  if (o && o.wire !== undefined) s += '（' + COLORS[state.wires[o.wire].color] + '線）';
+  else if (o) s += '（' + lab.get(o.part).name + (o.covered ? ' の下' : ' ' + o.pin) + '）';
+  return s;
+}
+const say = m => { $('status').textContent = m; };
+
+function render() {
+  svg.textContent = '';
+  el('style', {}, svg, SVG_STYLE);
+  el('rect', {x:BX - 22, y:4, width:17 * P + 44, height:640, rx:8, fill:'var(--board)', stroke:'var(--edge)'}, svg);
+  el('line', {x1:BX + 8.5 * P, y1:BY - 8, x2:BX + 8.5 * P, y2:BY + 29 * P + 8, stroke:'var(--edge)', 'stroke-width':14}, svg);
+  for (const [col, x] of Object.entries(X)) {
+    const cx = BX + x * P, rail = col.length === 2, plus = col[1] === '+';
+    el('text', {x:cx, y:18, 'text-anchor':'middle'}, svg, rail ? (plus ? '＋' : '－') : col);
+    if (rail) el('line', {x1:cx + (x % 16 ? 9 : -9), y1:BY, x2:cx + (x % 16 ? 9 : -9), y2:BY + 29 * P, stroke:plus ? 'var(--plus)' : 'var(--minus)', 'stroke-width':2}, svg);
+  }
+  for (let r = 1; r <= ROWS; r++) for (const x of [2, 15]) el('text', {x:BX + x * P, y:BY + (r - 1) * P + 4, 'text-anchor':'middle'}, svg, r);
+
+  const nodeOf = at => { const h = parseHole(at); return h ? strip(h.col, h.row) : at; };
+  const nets = netlist(state);
+  const joined = new Map();
+  for (const w of state.wires) for (const at of [w.a, w.b]) joined.set(nodeOf(at), null);
+  // カーソルのある穴と、中でつながる穴を光らせる
+  const up = new Map(), root = k => { while (up.has(k)) k = up.get(k); return k; };
+  for (const w of state.wires) { const a = root(nodeOf(w.a)), b = root(nodeOf(w.b)); if (a !== b) up.set(a, b); }
+  const lit = root(nodeOf(cursor));
+  for (const at of allPoints()) {
+    const {x, y} = pos(at), on = root(nodeOf(at)) === lit;
+    el('rect', {x:x - 4, y:y - 4, width:8, height:8, rx:1, fill:on ? 'var(--net)' : 'var(--hole)', 'data-at':at}, svg);
+  }
+
+  const lab = labels(state), used = occupancy(state), top = el('g', {'pointer-events':'none'});
+  for (const p of state.parts) {
+    const t = TYPES[p.type], g = el('g', {'data-part':p.id}, svg);
+    const stroke = sel && sel.part === p.id ? 'var(--sel)' : 'var(--edge)';
+    const width = sel && sel.part === p.id ? 4 : 1;
+    if (t.kind === 'dip') {
+      const cols = [X[t.pins[0].col], X[t.pins[t.pins.length - 1].col]], x0 = BX + cols[0] * P - 10, x1 = BX + cols[1] * P + 10, y0 = BY + (p.row - 1) * P - 10;
+      el('rect', {x:x0, y:y0, width:x1 - x0, height:t.rows * P, rx:4, fill:'var(--body)', stroke, 'stroke-width':width}, g);
+      if (p.type === 'xiao') el('rect', {x:(x0 + x1) / 2 - 18, y:y0 - 9, width:36, height:22, rx:3, fill:'#b8bec8', stroke:'#555'}, g);
+      const mid = (x0 + x1) / 2, xiao = p.type === 'xiao';
+      el('text', {x:mid, y:xiao ? y0 + t.rows * P - 4 : y0 - 3, 'text-anchor':'middle', class:xiao ? 'inbody' : 'title'}, top, lab.get(p.id).name);
+      if (xiao) el('text', {x:mid, y:y0 + 24, 'text-anchor':'middle', class:'inbody'}, g, 'USB ↑');
+      for (const q of pinsOf(p)) {
+        const {x, y} = pos(q.at), left = x < (x0 + x1) / 2;
+        el('circle', {cx:x, cy:y, r:4, fill:'#e0b44c'}, g);
+        el('text', {x:x + (left ? 5 : -5), y:y + 3, 'text-anchor':left ? 'start' : 'end', class:xiao ? 'inbody' : 'inbody small'}, top, q.pin);
+      }
+    } else if (t.kind === 'two') {
+      const [a, b] = p.at.map(pos), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      el('line', {x1:a.x, y1:a.y, x2:b.x, y2:b.y, stroke:sel && sel.part === p.id ? 'var(--sel)' : '#9aa1ab', 'stroke-width':3}, g);
+      el('circle', {cx:mx, cy:my, r:9, fill:p.type === 'led' ? '#d9363e' : p.type === 'cap' ? '#3b6fb6' : '#d9b78a', stroke, 'stroke-width':width}, g);
+      for (const [i, q] of [a, b].entries()) {
+        el('circle', {cx:q.x, cy:q.y, r:4, fill:'#9aa1ab'}, g);
+        if (p.type !== 'resistor') el('text', {x:q.x, y:q.y - 8, 'text-anchor':'middle', class:'inbody'}, top, t.pins[i] === '-' ? '−' : t.pins[i]);
+      }
+      el('text', {x:mx, y:my + 3, 'text-anchor':'middle', class:'inbody'}, top, p.type === 'resistor' ? '1k' : p.type === 'led' ? 'LED' : 'C');
+    } else {
+      const b = slotBox(p.slot);
+      el('rect', {x:b.x, y:b.y, width:140, height:118, rx:8, fill:'var(--off)', stroke, 'stroke-width':width}, g);
+      el('text', {x:b.x + 70, y:b.y + 20, 'text-anchor':'middle', class:'title'}, g, lab.get(p.id).name);
+      for (const q of pinsOf(p)) {
+        const {x, y} = pos(q.at), left = p.slot < 4;
+        el('circle', {cx:x, cy:y, r:6, fill:root(nodeOf(q.at)) === lit ? 'var(--net)' : '#e0b44c', stroke:'var(--edge)', 'data-at':q.at}, g);
+        el('text', {x:x + (left ? -12 : 12), y:y + 4, 'text-anchor':left ? 'end' : 'start'}, g, q.pin === '-' ? '−' : q.pin);
+      }
+    }
+  }
+  state.wires.forEach((w, i) => {
+    const a = pos(w.a), b = pos(w.b), dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1, bend = Math.min(36, len * 0.18);
+    const d = `M${a.x} ${a.y}Q${(a.x + b.x) / 2 - dy / len * bend} ${(a.y + b.y) / 2 + dx / len * bend} ${b.x} ${b.y}`;
+    const g = el('g', {'data-wire':i, fill:'none', 'stroke-linecap':'round'}, svg);
+    el('path', {d, stroke:sel && sel.wire === i ? 'var(--sel)' : 'var(--halo)', 'stroke-width':sel && sel.wire === i ? 10 : 6, 'stroke-opacity':sel && sel.wire === i ? 1 : 0.55}, g);
+    el('path', {d, stroke:WIRE[w.color], 'stroke-width':4}, g);
+    for (const q of [a, b]) el('circle', {cx:q.x, cy:q.y, r:4, fill:WIRE[w.color], stroke:'var(--halo)'}, g);
+  });
+  svg.appendChild(top);
+  for (const at of [pending, cursor]) if (at) {
+    const {x, y} = pos(at);
+    el('circle', {cx:x, cy:y, r:10, fill:'none', stroke:at === pending ? 'var(--sel)' : 'var(--net)', 'stroke-width':3, class:'cursor'}, svg);
+  }
+
+  $('checks').textContent = '';
+  for (const c of check(state, EXAMPLES[$('ref').value]?.state)) {
+    const li = document.createElement('li');
+    li.className = c.ok ? 'ok' : 'ng';
+    li.textContent = (c.ok ? 'OK ' : 'NG ') + c.msg;
+    $('checks').appendChild(li);
+  }
+  $('nets').textContent = '';
+  for (const n of nets) if (n.wired || n.pins.length > 1) {
+    const tr = $('nets').insertRow();
+    tr.insertCell().textContent = n.pins.map(pinText).join(', ') || '（部品なし）';
+    tr.insertCell().textContent = n.holes.join(' ');
+  }
+  for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === mode);
+  $('m-select').setAttribute('aria-pressed', mode === 'select');
+  $('m-wire').setAttribute('aria-pressed', mode === 'wire');
+}
+
+/** 変更は必ずここを通す。検査に落ちたら何も変えない */
+function commit(change, message) {
+  const next = structuredClone(state);
+  try {
+    change(next);
+    const clean = validate(next);
+    history.push(JSON.stringify(state));
+    state = clean;
+    say(message);
+    return true;
+  } catch (e) {
+    say(e.message.replace('読み込めません: ', 'できません: '));
+    return false;
+  }
+}
+function fixCursor() { if (!allPoints().includes(cursor)) cursor = 'a1'; }
+function setMode(m) {
+  mode = m; sel = null; pending = null;
+  say(m === 'select' ? '物を選んでください' : m === 'wire' ? '線の始点を選んでください' : TYPES[m].name + (TYPES[m].kind === 'two' ? ' の 1 本目の穴を選んでください' : ' のいちばん上の足の行を選んでください'));
+  render();
+}
+const newId = s => 'p' + (Math.max(0, ...s.parts.map(p => +p.id.slice(1))) + 1);
+
+const offSelected = () => sel?.part !== undefined && TYPES[state.parts.find(p => p.id === sel.part).type].kind === 'off';
+/** 穴・端子を決定した（クリックか Enter）。item は点がないときに図形から拾った物、q はマウスの図上の座標 */
+function activate(at, item, q) {
+  if (mode === 'wire') {
+    if (!at) return;
+    if (!pending) {
+      if (occupancy(state).has(at)) say(describe(at) + ' はもう使われています');
+      else { pending = at; say('始点 ' + describe(at) + '。終点を選んでください'); }
+    } else if (pending === at) { pending = null; say('線を取り消しました'); }
+    else if (commit(s => s.wires.push({a:pending, b:at, color:$('color').value}), '線を引きました: ' + pending + ' → ' + at)) pending = null;
+  } else if (mode !== 'select') {
+    if (!at || !parseHole(at)) return say('ボードの穴を選んでください');
+    const type = mode, t = TYPES[type];
+    if (t.kind === 'dip') commit(s => s.parts.push({id:newId(s), type, row:parseHole(at).row}), t.name + ' を置きました');
+    else if (!pending) {
+      if (occupancy(state).has(at)) say(describe(at) + ' はもう使われています');
+      else { pending = at; say('1 本目 ' + at + '。2 本目の穴を選んでください'); }
+    } else if (pending === at) { pending = null; say('取り消しました'); }
+    else if (commit(s => s.parts.push({id:newId(s), type, at:[pending, at]}), t.name + ' を置きました')) pending = null;
+  } else if (!sel) {
+    const o = at && occupancy(state).get(at);
+    if (o && o.wire !== undefined) sel = {wire:o.wire, end:o.end, from:at};
+    else if (o) sel = {part:o.part, pin:o.pin, from:at};
+    else if (at && at.includes(':')) sel = {part:at.split(':')[0], from:at};
+    else sel = item;
+    say(sel ? '選びました: ' + (sel.from ? describe(sel.from) : sel.part ? labels(state).get(sel.part).name : '線') + '。移す先を選ぶか、Delete で消します' : (at ? describe(at) : ''));
+  } else if (!at && q && offSelected() && item?.part !== sel.part) move(null, q); // 空いた置き場へ
+  else if (!at || at === sel.from) { sel = null; say('選ぶのをやめました'); }
+  else move(at);
+  fixCursor();
+  render();
+}
+function move(at, point) {
+  const h = parseHole(at), from = sel.from && parseHole(sel.from);
+  const done = commit(s => {
+    if (sel.wire !== undefined) {
+      if (!sel.end) throw new Error('線は端の穴を選んで動かします');
+      s.wires[sel.wire][sel.end] = at;
+      return;
+    }
+    const p = s.parts.find(q => q.id === sel.part), t = TYPES[p.type];
+    if (t.kind === 'off') { // 画面の左右と高さから置き場を決める
+      const q = point || pos(at), slot = (q.x > BX + 8.5 * P ? 4 : 0) + Math.max(0, Math.min(3, Math.floor((q.y - 30) / 152)));
+      p.slot = slot;
+    } else if (!h) throw new Error('ボードの穴を選んでください');
+    else if (t.kind === 'dip') p.row = h.row - (from ? from.row - p.row : 0);
+    else {
+      const i = p.at.indexOf(sel.from);
+      if (i < 0) throw new Error('2 本足の部品は、足の穴を選んで動かします');
+      p.at[i] = at;
+    }
+  }, '動かしました');
+  if (done) sel = null;
+}
+function remove() {
+  let target = sel;
+  if (!target) {
+    const o = occupancy(state).get(cursor);
+    if (o) target = o.wire !== undefined ? {wire:o.wire} : {part:o.part};
+    else if (cursor.includes(':')) target = {part:cursor.split(':')[0]};
+  }
+  if (!target) return say('消す物がありません');
+  commit(s => {
+    if (target.wire !== undefined) s.wires.splice(target.wire, 1);
+    else {
+      s.parts = s.parts.filter(p => p.id !== target.part);
+      s.wires = s.wires.filter(w => ![w.a, w.b].some(at => at.startsWith(target.part + ':')));
+    }
+  }, '消しました');
+  sel = null; pending = null;
+  fixCursor();
+  render();
+}
+function undo() {
+  if (!history.length) return say('戻す操作がありません');
+  state = JSON.parse(history.pop());
+  sel = null; pending = null;
+  fixCursor();
+  say('元に戻しました');
+  render();
+}
+function replace(data, message) {
+  if (!commit(s => Object.assign(s, validate(data)), message)) return false;
+  sel = null; pending = null; mode = 'select';
+  fixCursor();
+  render();
+  return true;
+}
+function download(name, type, text) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type}));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+const toSvg = ev => new DOMPoint(ev.clientX, ev.clientY).matrixTransform(svg.getScreenCTM().inverse());
+function nearest(ev) {
+  const q = toSvg(ev);
+  let best = null, dist = 10;
+  for (const at of allPoints()) { const p = pos(at), d = Math.hypot(p.x - q.x, p.y - q.y); if (d <= dist) { best = at; dist = d; } }
+  return best;
+}
+let down = null;
+svg.addEventListener('pointerdown', ev => {
+  if (ev.button) return;
+  ev.preventDefault();
+  svg.focus({preventScroll:true});
+  const at = nearest(ev), part = ev.target.closest('[data-part]'), wire = ev.target.closest('[data-wire]');
+  const item = wire ? {wire:+wire.dataset.wire} : part ? {part:part.dataset.part} : null;
+  if (at) cursor = at;
+  down = {at, x:ev.clientX, y:ev.clientY};
+  activate(at, item, toSvg(ev));
+});
+window.addEventListener('pointerup', ev => {
+  const from = down;
+  down = null;
+  if (!from || Math.hypot(ev.clientX - from.x, ev.clientY - from.y) < 8) return; // 動いていなければクリック
+  const at = nearest(ev);
+  if (at ? at === from.at : !offSelected()) return;
+  if (at) cursor = at;
+  activate(at, null, toSvg(ev));
+});
+svg.addEventListener('keydown', ev => {
+  const dir = {ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1]}[ev.key];
+  if (dir) {
+    const c = pos(cursor);
+    let best = null, score = Infinity;
+    for (const at of allPoints()) {
+      const p = pos(at), along = (p.x - c.x) * dir[0] + (p.y - c.y) * dir[1], side = Math.abs((p.x - c.x) * dir[1]) + Math.abs((p.y - c.y) * dir[0]);
+      if (along > 0 && along + 3 * side < score) { best = at; score = along + 3 * side; }
+    }
+    if (best) cursor = best;
+    say(describe(cursor));
+    render();
+  } else if (ev.key === 'Enter' || ev.key === ' ') activate(cursor, null);
+  else if (ev.key === 'Delete' || ev.key === 'Backspace') remove();
+  else if (ev.key === 'Escape') setMode(mode);
+  else return;
+  ev.preventDefault();
+});
+document.addEventListener('keydown', ev => {
+  if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') { ev.preventDefault(); undo(); }
+});
+
+for (const [k, name] of Object.entries(COLORS)) $('color').add(new Option(name, k));
+for (const [k, e] of Object.entries(EXAMPLES)) { $('example').add(new Option(e.name, k)); $('ref').add(new Option(e.name, k)); }
+$('ref').add(new Option('比べない', ''), 0);
+$('ref').value = '';
+for (const [type, t] of Object.entries(TYPES)) {
+  const b = document.createElement('button');
+  b.textContent = '＋' + t.name;
+  b.dataset.part = type;
+  if (t.kind === 'off') b.onclick = () => {
+    const taken = new Set(state.parts.map(p => p.slot));
+    const slot = [1, 2, 3, 0, 5, 6, 7, 4].find(s => !taken.has(s));
+    if (slot === undefined) return say('置き場がありません');
+    commit(s => s.parts.push({id:newId(s), type, slot}), t.name + ' を置きました');
+    render();
+  };
+  else { b.dataset.mode = type; b.setAttribute('aria-pressed', 'false'); b.onclick = () => setMode(type); }
+  $('parts').appendChild(b);
+}
+$('m-select').onclick = () => setMode('select');
+$('m-wire').onclick = () => setMode('wire');
+$('color').onchange = () => {
+  if (sel && sel.wire !== undefined) { commit(s => { s.wires[sel.wire].color = $('color').value; }, '色を変えました'); render(); }
+};
+$('del').onclick = remove;
+$('undo').onclick = undo;
+$('clear').onclick = () => replace({v:1, parts:[], wires:[]}, '全部消しました（元に戻すで戻せます）');
+$('load-example').onclick = () => {
+  const k = $('example').value;
+  $('ref').value = k;
+  replace(EXAMPLES[k].state, 'お手本を読み込みました: ' + EXAMPLES[k].name);
+};
+$('ref').onchange = render;
+$('save').onclick = () => { saved = JSON.stringify(state); download('breadboard.json', 'application/json', JSON.stringify(state, null, 1)); say('JSON を保存しました'); };
+$('file').onchange = async () => {
+  const f = $('file').files[0];
+  if (!f) return;
+  try {
+    if (f.size > 100000) throw new Error('読み込めません: ファイルが大きすぎます');
+    const text = await f.text();
+    let data;
+    try { data = JSON.parse(text); } catch { throw new Error('読み込めません: JSON ではありません'); }
+    const clean = validate(data);
+    if (replace(clean, 'JSON を読み込みました')) saved = JSON.stringify(state);
+  } catch (e) { say(e.message); }
+  $('file').value = '';
+};
+$('export').onclick = () => {
+  const copy = svg.cloneNode(true);
+  copy.querySelectorAll('.cursor').forEach(c => c.remove());
+  copy.setAttribute('width', 750);
+  copy.setAttribute('height', 650);
+  for (const a of ['tabindex', 'role', 'aria-describedby', 'id']) copy.removeAttribute(a);
+  download('breadboard.svg', 'image/svg+xml', new XMLSerializer().serializeToString(copy));
+  say('SVG を書き出しました');
+};
+window.addEventListener('beforeunload', ev => { if (JSON.stringify(state) !== saved && state.parts.length + state.wires.length) ev.preventDefault(); });
+say('お手本を読み込むか、部品を置いてください');
+render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+// Cloudflare Workers (static assets) の設定。手順と順番は doc/site-publish.md。
+// Access を掛ける前にデプロイしない。アカウント ID やトークンはここに書かない。
+{
+  "name": "physlearn",
+  "compatibility_date": "2026-12-23",
+  "workers_dev": true,
+  // 版ごとの URL (Version URL) は作らない。
+  "preview_urls": false,
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" }
+}

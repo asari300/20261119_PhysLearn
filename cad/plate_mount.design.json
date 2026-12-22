@@ -7,7 +7,7 @@
       "name": "TBD_plate_w",
       "expr": "120",
       "unit": "mm",
-      "comment": "仮の値(assumed): 板の幅(x)。MJCF の chassis と同じ。車体は Robo Base Mini 2WD に決まったが上板は未測定。届いて測ったら直す",
+      "comment": "仮の値(assumed): 板の幅(x)。MJCF の chassis と同じ。車体は FT-DC-002（板 100 x 80）に決まった。この値は板より大きい。届いて測ったら直す",
       "model": false
     },
     {

@@ -9,17 +9,26 @@ AE-DRV8835-S,board_xy,10 x 15,mm,datasheet,https://akizukidenshi.com/goodsaffix/
 AE-DRV8835-S,pin_pitch,2.54（列内。2 列の間隔 7.62、列の長さ 12.7、6 ピン × 2 列）,mm,datasheet,https://akizukidenshi.com/goodsaffix/AE-DRV8835-S_20210526.pdf,2026-11-19 17:42,,外形図の寸法線。ピン穴 0.9 mm。ピンの並びは 03 章
 AE-DRV8835-S,mounting_holes,なし（外形図にピン穴 12 個だけ）,,datasheet,https://akizukidenshi.com/goodsaffix/AE-DRV8835-S_20210526.pdf,2026-11-19 17:42,,外形図に取付穴は描かれていない（描いていない、まで。基板に穴があるかは実物で確かめる）
 AE-DRV8835-S,mass,【未確認】,g,,https://akizukidenshi.com/catalog/g/g109848/,2026-11-19 17:41,,商品ページ・マニュアル p.1〜2 に質量の記載なし
+FEETECH FT-DC-002,構成,TT モーター（1:48）2、車輪 2、板 2 枚、DC ブラケット 2、ボールキャスター 1、M3×23 支柱 4、ねじ一式,,,https://akizukidenshi.com/goodsaffix/FT-DC-002.pdf,2026-12-23 06:27,,"車体（秋月 113651、税込 1,900 円。2026-12-23 に発注者が承認）。ドライバーは付かない。組み立てた外寸は幅 100 × 長さ 106 × 高さ 60 mm（秋月の商品画像の寸法線）"
+FEETECH FT-DC-002,plate_xy,100 x 80,mm,datasheet,https://akizukidenshi.com/goodsaffix/FT-DC-002.pdf,2026-12-23 06:27,,説明書の Size(L*W*H) 100*80*27 の L と W。板の厚さは 1.5 mm（アルミ）。穴の位置は数字が無いので届いて測る
+FEETECH FT-DC-002,wheel_radius,30,mm,datasheet,https://akizukidenshi.com/goodsaffix/FT-DC-002.pdf,2026-12-23 06:27,,説明書の車輪の直径 60 mm の半分。届いたら measured 欄に測った値を入れる
+FEETECH FT-DC-002,track,【未確認】,mm,,,,,左右の車輪の接地点の間隔。図面に数字が無い。外寸の幅が 100 mm なので sim の 100 mm より狭いはず。届いたら最初に測る
+FEETECH FT-DC-002,axle_to_caster_x,【未確認】,mm,,,,,ボールキャスターは 1 個。位置の数字は無い。届いて測る
+FEETECH FT-DC-002,mass,150,g,datasheet,https://akizukidenshi.com/goodsaffix/FT-DC-002.pdf,2026-12-23 06:27,,説明書の Weight（キット全体）。電池と基板は別
+FEETECH FT-DC-002,motor_no_load_speed_6V,200,rpm,datasheet,https://akizukidenshi.com/goodsaffix/FT-DC-130D.pdf,2026-12-23 06:27,,±10%。3 V は 130 rpm
+FEETECH FT-DC-002,motor_stall_torque_6V,2,kgf·cm,datasheet,https://akizukidenshi.com/goodsaffix/FT-DC-130D.pdf,2026-12-23 06:27,,3 V は 1.5 kgf·cm
+FEETECH FT-DC-002,motor_stall_current_6V,1200,mA,datasheet,https://akizukidenshi.com/goodsaffix/FT-DC-130D.pdf,2026-12-23 06:27,,3 V は 1150 mA で、電圧に比例していない（抵抗一定なら 6 V で約 2300 mA【推測】）。実物で測る
 Cytron Robo Base 2WD,plate_xy,【未確認】,mm,,https://www.switch-science.com/products/10708,2026-11-19 17:36,,上板の外形と取付穴の位置・径。図面は見つけていない（Cytron は 403、スイッチサイエンスは 429）。分かったのは板厚 1.6 mm、取付穴 M3、スペーサー 10・15・20・25・30 mm まで（検索抜粋）。Mini は 109 x 88 mm だが別の製品なので入れない。【2WD（10708）は売り切れ。使わない（発注者の決定 18:20 頃）。車体は Robo Base Mini 2WD に確定。行は消さずに残す: cad.py の WHEEL_PARTS がこの名前を読み、試験もこの行を使うため】
 Cytron Robo Base 2WD,wheel_radius,【未確認】,mm,,,,,参考値 32.5〜33.5（TT 用の車輪の直径 65〜67 mm の半分。Cytron の TT Motor Wheel Kit は 66 mm と読めたがキット付属と同一かは【未確認】）。【2WD は売り切れ。使わない】測ったら measured 欄に入れる。cad.dimension() が measured > datasheet > cad > assumed の順で読む
 Cytron Robo Base 2WD,track,【未確認】,mm,,,,,【2WD は売り切れ。使わない】左右の車輪の接地点の間隔。手がかりなし。80 / 100 mm のどちらにも根拠が無い
 Cytron Robo Base 2WD,axle_to_caster_x,【未確認】,mm,,,,,【2WD は売り切れ。使わない】キャスターは W420 ボールキャスター（同梱品リスト）。位置の寸法は取れず
 Cytron Robo Base 2WD,mass,【未確認】,g,,,,,【2WD は売り切れ。使わない】モーター 2 個と車輪込み。質量の記載なし。TT モーター＋車輪セットの正味 65 g は別の製品の値で、キット付属と同一かは【未確認】
-Cytron Robo Base Mini 2WD,構成,TT モーター 2（15 cm 線）、プラスチックの車輪 2、TT 用ブラケット 2、W420 ボールキャスター 1、板 2 枚、M3 スタンド 25 mm と 10 mm 各 4（長さは Cytron の要約。The Pi Hut は 10 mm と書き食い違う）、M3 ネジ・ナット,,,https://www.switch-science.com/products/10530,2026-11-19 18:20,,"分かっているのは構成だけ。調査 doc/research/2026-11-19-chassis-alternatives.md の検索の要約であって、商品ページの直読ではない（Cytron は 403、スイッチサイエンスは読めず）。10530、税込 1,958 円"
-Cytron Robo Base Mini 2WD,plate_xy,109 x 88,mm,datasheet,https://www.switch-science.com/products/10530,2026-11-27 02:29,,スイッチサイエンスの商品ページの寸法図（画像）を読んだ値。板は 1 枚で厚さ 1.6 mm。調査は doc/research/2026-11-27-black-friday.md（図の画像は 02:29 に取得）。画像からの読みで、実物の測定ではない。取付穴の位置・径は【未確認】（調査は図から Ø4.8 mm ×4、間隔 72 x 32 mm と読んだが、取付穴かどうかを確かめていないので入れない）。トレッドと車輪径も【未確認】。届いたら測る。XIAO・ブレッドボード・電池ボックスが載るかは実物で
-Cytron Robo Base Mini 2WD,wheel_radius,【未確認】,mm,,,,,直径も不明（TT 用なら 65〜67 mm の見込みだが Mini の車輪は未確認）。届いたら最初に測り、measured 欄に入れる
-Cytron Robo Base Mini 2WD,track,【未確認】,mm,,,,,左右の車輪の接地点の間隔。2WD より狭い可能性があり、80 mm 以下だとその場旋回がジャイロの範囲（±1000 dps = 17.5 rad/s）を超えるおそれがある（調査の見積もり）。届いたら最初に測る
-Cytron Robo Base Mini 2WD,axle_to_caster_x,【未確認】,mm,,,,,
-Cytron Robo Base Mini 2WD,mass,【未確認】,g,,,,,モーター 2 個と車輪込み
+Cytron Robo Base Mini 2WD,構成,TT モーター 2（15 cm 線）、プラスチックの車輪 2、TT 用ブラケット 2、W420 ボールキャスター 1、板 2 枚、M3 スタンド 25 mm と 10 mm 各 4（長さは Cytron の要約。The Pi Hut は 10 mm と書き食い違う）、M3 ネジ・ナット,,,https://www.switch-science.com/products/10530,2026-11-19 18:20,,"【2026-12-23 に売り切れ。使わない】分かっているのは構成だけ。調査 doc/research/2026-11-19-chassis-alternatives.md の検索の要約であって、商品ページの直読ではない（Cytron は 403、スイッチサイエンスは読めず）。10530、税込 1,958 円"
+Cytron Robo Base Mini 2WD,plate_xy,109 x 88,mm,datasheet,https://www.switch-science.com/products/10530,2026-11-27 02:29,,【2026-12-23 に売り切れ。使わない】スイッチサイエンスの商品ページの寸法図（画像）を読んだ値。板は 1 枚で厚さ 1.6 mm。調査は doc/research/2026-11-27-black-friday.md（図の画像は 02:29 に取得）。画像からの読みで、実物の測定ではない。取付穴の位置・径は【未確認】（調査は図から Ø4.8 mm ×4、間隔 72 x 32 mm と読んだが、取付穴かどうかを確かめていないので入れない）。トレッドと車輪径も【未確認】。届いたら測る。XIAO・ブレッドボード・電池ボックスが載るかは実物で
+Cytron Robo Base Mini 2WD,wheel_radius,【未確認】,mm,,,,,【2026-12-23 に売り切れ。使わない】直径も不明（TT 用なら 65〜67 mm の見込みだが Mini の車輪は未確認）。届いたら最初に測り、measured 欄に入れる
+Cytron Robo Base Mini 2WD,track,【未確認】,mm,,,,,【2026-12-23 に売り切れ。使わない】左右の車輪の接地点の間隔。2WD より狭い可能性があり、80 mm 以下だとその場旋回がジャイロの範囲（±1000 dps = 17.5 rad/s）を超えるおそれがある（調査の見積もり）。届いたら最初に測る
+Cytron Robo Base Mini 2WD,axle_to_caster_x,【未確認】,mm,,,,,【2026-12-23 に売り切れ。使わない】
+Cytron Robo Base Mini 2WD,mass,【未確認】,g,,,,,【2026-12-23 に売り切れ。使わない】モーター 2 個と車輪込み
 電池ボックス 単3×4 (秋月 100311),box_xyz,68 x 65 x 19（フタ側の外形 66）,mm,datasheet,https://akizukidenshi.com/goodsaffix/SBH%20341-1AS.PDF,2026-11-19 17:42,,図面 S3411AS-1100: BOTTOM 横 68±1、縦 65±1、側面 19±0.5、COVER 横 66±1。秋月のページも長辺 68、短辺 65、高さ 19（https://akizukidenshi.com/catalog/g/g100311/ 17:41）
 電池ボックス 単3×4 (秋月 100311),lead_length,150 ± 5,mm,datasheet,https://akizukidenshi.com/goodsaffix/SBH%20341-1AS.PDF,2026-11-19 17:42,,"図面の仕様欄 WIRE: UL1007 AWG#26, 150MM±5MM"
 電池ボックス 単3×4 (秋月 100311),mass,【未確認】,g,,https://akizukidenshi.com/goodsaffix/SBH%20341-1AS.PDF,2026-11-19 17:44,,図面・秋月ページに質量なし。仮の値を置くなら 30 g 前後だが根拠は無い
@@ -38,3 +47,71 @@ sim の今の値 (MJCF),chassis_mass,250,g,assumed,src/physlearn/models/diffdriv
 sim の今の値 (MJCF),wheel_mass_each,20,g,assumed,src/physlearn/models/diffdrive.xml,,,
 sim の今の値 (MJCF),imu_pos,0 0 0,mm,assumed,src/physlearn/models/diffdrive.xml,,,車軸の中点（旋回中心）
 筐体の想定,battery_pack,100 g / 60 x 60 x 15 mm,,assumed,src/physlearn/cad.py,,,python -m physlearn.cad の題材の値
+発展編 胴 4足,body_x,240,mm,assumed,doc/robot/README.md,,,発展編の仮の寸法。測っていない
+発展編 胴 4足,body_y,140,mm,assumed,doc/robot/README.md,,,
+発展編 胴 4足,body_z,40,mm,assumed,doc/robot/README.md,,,
+発展編 胴 4足,mass,500,g,assumed,doc/robot/README.md,,,電池と電子回路を含む。仮
+発展編 胴 6足,body_x,300,mm,assumed,doc/robot/README.md,,,発展編の仮の寸法。測っていない
+発展編 胴 6足,body_y,140,mm,assumed,doc/robot/README.md,,,
+発展編 胴 6足,body_z,40,mm,assumed,doc/robot/README.md,,,
+発展編 胴 6足,mass,500,g,assumed,doc/robot/README.md,,,電池と電子回路を含む。仮
+発展編 胴 8足,body_x,340,mm,assumed,doc/robot/README.md,,,発展編の仮の寸法。測っていない
+発展編 胴 8足,body_y,140,mm,assumed,doc/robot/README.md,,,
+発展編 胴 8足,body_z,40,mm,assumed,doc/robot/README.md,,,
+発展編 胴 8足,mass,500,g,assumed,doc/robot/README.md,,,電池と電子回路を含む。仮
+発展編 無限軌道の車台,body_x,260,mm,assumed,doc/robot/README.md,,,仮
+発展編 無限軌道の車台,body_y,120,mm,assumed,doc/robot/README.md,,,
+発展編 無限軌道の車台,body_z,50,mm,assumed,doc/robot/README.md,,,
+発展編 無限軌道の車台,mass,900,g,assumed,doc/robot/README.md,,,モーターと電池を含む。仮
+発展編 履帯,length,260,mm,assumed,doc/robot/README.md,,,track は左右の履帯の中心の間隔。仮
+発展編 履帯,width,40,mm,assumed,doc/robot/README.md,,,
+発展編 履帯,height,70,mm,assumed,doc/robot/README.md,,,
+発展編 履帯,track,160,mm,assumed,doc/robot/README.md,,,
+発展編 履帯,mass,200,g,assumed,doc/robot/README.md,,,1 本の質量。仮
+発展編 脚,coxa,30,mm,assumed,doc/robot/README.md,,,3 自由度の脚 1 本。仮
+発展編 脚,thigh,60,mm,assumed,doc/robot/README.md,,,
+発展編 脚,shin,90,mm,assumed,doc/robot/README.md,,,
+発展編 脚,mass,220,g,assumed,doc/robot/README.md,,,1 本の質量（サーボ 60 g × 3 と骨組み 40 g）。仮
+発展編 上半身の胴,body_x,80,mm,assumed,doc/robot/README.md,,,x が前後、y が左右、z が高さ。仮
+発展編 上半身の胴,body_y,100,mm,assumed,doc/robot/README.md,,,
+発展編 上半身の胴,body_z,140,mm,assumed,doc/robot/README.md,,,
+発展編 上半身の胴,mass,350,g,assumed,doc/robot/README.md,,,仮
+発展編 頭,radius,30,mm,assumed,doc/robot/README.md,,,球の半径。仮
+発展編 頭,mass,50,g,assumed,doc/robot/README.md,,,仮
+発展編 腕,upper,60,mm,assumed,doc/robot/README.md,,,3 自由度の腕 1 本。仮
+発展編 腕,forearm,60,mm,assumed,doc/robot/README.md,,,
+発展編 腕,mass,100,g,assumed,doc/robot/README.md,,,腕 1 本の質量。仮
+発展編 しっぽ,length,180,mm,assumed,doc/robot/README.md,,,棒の長さ。仮
+発展編 しっぽ,rod_mass,20,g,assumed,doc/robot/README.md,,,棒と先のおもり。仮
+発展編 しっぽ,weight_mass,50,g,assumed,doc/robot/README.md,,,
+発展編 ももの板,length,82,mm,assumed,doc/robot/README.md,,,構造解析の題材。板の外形（関節の間隔は 60。端まで 11）。材料は PLA。仮
+発展編 ももの板,width,22,mm,assumed,doc/robot/README.md,,,
+発展編 ももの板,thickness,4,mm,assumed,doc/robot/README.md,,,
+発展編 しっぽ付きの胴,body_x,20,mm,assumed,doc/robot/11-tail.md,,,2 輪で立つ縦長の胴。下の面が車軸の高さ。x が前後。仮
+発展編 しっぽ付きの胴,body_y,90,mm,assumed,doc/robot/11-tail.md,,,
+発展編 しっぽ付きの胴,body_z,120,mm,assumed,doc/robot/11-tail.md,,,
+発展編 しっぽ付きの胴,mass,250,g,assumed,doc/robot/11-tail.md,,,仮
+発展編 しっぽ付きの電池,body_x,15,mm,assumed,doc/robot/11-tail.md,,,胴の上寄りに置く。center_z は車軸から箱の中心まで。仮
+発展編 しっぽ付きの電池,body_y,60,mm,assumed,doc/robot/11-tail.md,,,
+発展編 しっぽ付きの電池,body_z,60,mm,assumed,doc/robot/11-tail.md,,,
+発展編 しっぽ付きの電池,center_z,100,mm,assumed,doc/robot/11-tail.md,,,
+発展編 しっぽ付きの電池,mass,100,g,assumed,doc/robot/11-tail.md,,,仮
+発展編 しっぽ,pivot_x,-10,mm,assumed,doc/robot/11-tail.md,,,付け根の位置（車軸から。x は前が正、z は上が正）。仮
+発展編 しっぽ,pivot_z,20,mm,assumed,doc/robot/11-tail.md,,,
+発展編 しっぽ,servo_mass,55,g,assumed,doc/research/2026-12-23-robot-parts.md,,,MG996R の質量（03 章）
+発展編 STS3215-C001,case_x,45.23,mm,datasheet,https://akizukidenshi.com/goodsaffix/STS3215-C001%20SEPC.pdf,2026-12-23 07:17,,外形図（p.6）の長辺。版 A/0 2020-04-10
+発展編 STS3215-C001,case_y,24.73,mm,datasheet,https://akizukidenshi.com/goodsaffix/STS3215-C001%20SEPC.pdf,2026-12-23 07:17,,同 短辺
+発展編 STS3215-C001,case_z,35,mm,datasheet,https://akizukidenshi.com/goodsaffix/STS3215-C001%20SEPC.pdf,2026-12-23 07:17,,同 軸の向きの厚さ（軸を除く最大）
+発展編 STS3215-C001,face_to_face,29,mm,datasheet,https://akizukidenshi.com/goodsaffix/STS3215-C001%20SEPC.pdf,2026-12-23 07:17,,同 出力軸のまわりの面と反対の面の間隔
+発展編 STS3215-C001,total_z,36.5,mm,datasheet,https://akizukidenshi.com/goodsaffix/STS3215-C001%20SEPC.pdf,2026-12-23 07:17,,同 両側の軸を含む長さ
+発展編 STS3215-C001,output_spline_od,5.9,mm,datasheet,https://akizukidenshi.com/goodsaffix/STS3215-C001%20SEPC.pdf,2026-12-23 07:17,,出力軸 25T の外径（仕様表 6-9）
+発展編 STS3215-C001,output_protrusion,3.4,mm,datasheet,https://akizukidenshi.com/goodsaffix/STS3215-C001%20SEPC.pdf,2026-12-23 07:17,,外形図。出力軸の出っ張り
+発展編 STS3215-C001,passive_boss_od,6,mm,datasheet,https://akizukidenshi.com/goodsaffix/STS3215-C001%20SEPC.pdf,2026-12-23 07:17,,外形図。反対側の軸の径
+発展編 STS3215-C001,passive_boss_protrusion,4.1,mm,datasheet,https://akizukidenshi.com/goodsaffix/STS3215-C001%20SEPC.pdf,2026-12-23 07:17,,外形図。反対側の軸の出っ張り
+発展編 STS3215-C001,horn_od,19.95,mm,datasheet,https://akizukidenshi.com/goodsaffix/STS3215-C001%20SEPC.pdf,2026-12-23 07:17,,付属品の図（p.7）。円盤のホーンの外径
+発展編 STS3215-C001,horn_screw_pcd,14,mm,datasheet,https://akizukidenshi.com/goodsaffix/STS3215-C001%20SEPC.pdf,2026-12-23 07:17,,同 M3 のねじ穴 4 個が並ぶ円の直径
+発展編 STS3215-C001,horn_thickness,4.5,mm,datasheet,https://akizukidenshi.com/goodsaffix/STS3215-C001%20SEPC.pdf,2026-12-23 07:17,,同 出力側ホーンの厚さ
+発展編 STS3215-C001,case_screw_near,8.4,mm,assumed,https://akizukidenshi.com/goodsaffix/STS3215-C001%20SEPC.pdf,2026-12-23 07:17,,出力軸から本体の固定穴（PA2.0）まで。図面に寸法が無く縮尺で読んだ。実物で測る
+発展編 STS3215-C001,case_screw_far,29,mm,assumed,https://akizukidenshi.com/goodsaffix/STS3215-C001%20SEPC.pdf,2026-12-23 07:17,,同 遠い側
+発展編 STS3215-C001,case_screw_span,17.5,mm,assumed,https://akizukidenshi.com/goodsaffix/STS3215-C001%20SEPC.pdf,2026-12-23 07:17,,同 軸と直角の向きの間隔
+発展編 STS3215-C001,mass,55,g,datasheet,https://akizukidenshi.com/goodsaffix/STS3215-C001%20SEPC.pdf,2026-12-23 07:17,,仕様表 6-8。55±1 g

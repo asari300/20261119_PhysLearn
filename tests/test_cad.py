@@ -4,7 +4,7 @@ import xml.etree.ElementTree as ET
 import pytest
 
 from physlearn import HIDDEN
-from physlearn.cad import DEFAULT_PARTS, MODEL, TABLE, dimension, mass_props, part_izz, to_mjcf
+from physlearn.cad import WHEEL_PARTS, DEFAULT_PARTS, MODEL, TABLE, dimension, mass_props, part_izz, to_mjcf
 from physlearn.sim import Params
 
 MJCF_ROWS = ("sim の今の値 (MJCF)",)
@@ -26,7 +26,7 @@ def test_params_table_and_mjcf_agree():
 
 def test_measured_beats_other_sources(tmp_path):
     rows = open(TABLE, encoding="utf-8").read().splitlines()
-    assert dimension("wheel_radius") == pytest.approx(0.030)  # 実物の行は【未確認】なので MJCF の行
+    assert dimension("wheel_radius") == pytest.approx(0.030)  # 113651 の説明書の値。sim の仮の値と同じ
     # Robo Base の行に measured を入れると、それが優先される
     new = [r.replace("Cytron Robo Base 2WD,wheel_radius,【未確認】,mm,,,,,", "Cytron Robo Base 2WD,wheel_radius,【未確認】,mm,,,,27.5,") for r in rows]
     assert new != rows
@@ -40,6 +40,14 @@ def test_measured_beats_other_sources(tmp_path):
     assert dimension("track", table=f) == pytest.approx(0.095)
     with pytest.raises(KeyError):
         dimension("no_such_item")
+
+
+def test_decided_chassis_is_read_first_and_keeps_sim_values():
+    assert WHEEL_PARTS[0] == "FEETECH FT-DC-002"
+    assert dimension("wheel_radius", WHEEL_PARTS[:1]) == pytest.approx(0.030)
+    with pytest.raises(KeyError):  # トレッドは未確認なので、行からは読めない
+        dimension("track", WHEEL_PARTS[:1])
+    assert (dimension("wheel_radius"), dimension("track")) == pytest.approx((0.030, 0.100))
 
 
 def test_to_mjcf_from_table_and_override():
