@@ -203,7 +203,13 @@ def test_chapters_keep_their_checked_blocks():
     assert n == {"04-sim.md": (1, 0), "05-real2sim.md": (10, 0), "06-sim2real.md": (7, 0), "07-loop.md": (5, 0),
                  "08-mujoco.md": (1, 0), "11-imu-lab.md": (3, 0), "12-fake-xiao.md": (5, 0),
                  "13-motor-physics.md": (4, 1), "14-fit-check.md": (6, 0), "15-mismatch.md": (7, 1),
-                 "16-enclosure.md": (1, 0), "solutions.md": (5, 0), "README.md": (1, 0), "bringup.md": (0, 0)}
+                 "16-enclosure.md": (1, 0), "solutions.md": (5, 0), "README.md": (1, 0), "bringup.md": (0, 0),
+                 # 発展編
+                 "00-overview.md": (0, 0), "01-requirements.md": (1, 0), "02-body-solidcraft.md": (1, 0),
+                 "03-circuit-parts.md": (0, 0), "04-breadboard.md": (0, 0), "05-modelica.md": (0, 0),
+                 "06-structure.md": (0, 0), "07-mujoco.md": (11, 0), "09-build.md": (1, 0), "10-flat.md": (3, 0),
+                 "11-tail.md": (4, 0), "12-upper-body.md": (3, 0), "13-cheironoid.md": (4, 0),
+                 "14-myrminoid.md": (2, 0), "15-arachnoid.md": (2, 0), "16-erichthonoid.md": (6, 0)}
 
 def test_number_marks_check_the_next_blocks_output(tmp_path):
     md = tmp_path / "c.md"

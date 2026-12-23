@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 500" width="720" height="500" font-family="sans-serif" role="img" aria-label="6 足の三脚歩容の支持多角形と重心の投影">
+<title>6 足の三脚歩容の支持多角形と重心の投影</title>
+<rect width="720" height="500" fill="#fff"/>
+<rect x="210" y="170" width="300" height="140" rx="8" fill="#f4f4f4" stroke="#333"/>
+<polygon points="360,407.6 490,72.4 230,72.4" fill="#05a" fill-opacity="0.15" stroke="#05a" stroke-width="2"/>
+<line x1="490" y1="170" x2="490" y2="72.4" stroke="#777" stroke-width="3"/>
+<circle cx="490" cy="72.4" r="9" fill="#05a" stroke="#05a" stroke-width="2"/>
+<text x="490" y="57.4" font-size="13" text-anchor="middle" fill="#111">l0</text>
+<line x1="360" y1="170" x2="360" y2="72.4" stroke="#777" stroke-width="3"/>
+<circle cx="360" cy="72.4" r="9" fill="#fff" stroke="#05a" stroke-width="2"/>
+<text x="360" y="57.4" font-size="13" text-anchor="middle" fill="#111">l1</text>
+<line x1="230" y1="170" x2="230" y2="72.4" stroke="#777" stroke-width="3"/>
+<circle cx="230" cy="72.4" r="9" fill="#05a" stroke="#05a" stroke-width="2"/>
+<text x="230" y="57.4" font-size="13" text-anchor="middle" fill="#111">l2</text>
+<line x1="490" y1="310" x2="490" y2="407.6" stroke="#777" stroke-width="3"/>
+<circle cx="490" cy="407.6" r="9" fill="#fff" stroke="#05a" stroke-width="2"/>
+<text x="490" y="432.6" font-size="13" text-anchor="middle" fill="#111">r0</text>
+<line x1="360" y1="310" x2="360" y2="407.6" stroke="#777" stroke-width="3"/>
+<circle cx="360" cy="407.6" r="9" fill="#05a" stroke="#05a" stroke-width="2"/>
+<text x="360" y="432.6" font-size="13" text-anchor="middle" fill="#111">r1</text>
+<line x1="230" y1="310" x2="230" y2="407.6" stroke="#777" stroke-width="3"/>
+<circle cx="230" cy="407.6" r="9" fill="#fff" stroke="#05a" stroke-width="2"/>
+<text x="230" y="432.6" font-size="13" text-anchor="middle" fill="#111">r2</text>
+<path d="M378.3 240 H396.3 M387.3 231 V249" stroke="#c00" stroke-width="3" fill="none"/>
+<circle cx="360" cy="240" r="3" fill="#111"/>
+<text x="360" y="18" font-size="15" text-anchor="middle" fill="#111">三脚歩容（l0、r1、l2 が接地）</text>
+<text x="360" y="462" font-size="13" text-anchor="middle" fill="#111">一番近い辺まで 35.2 mm（余裕 +35.2 mm）</text>
+<text x="360" y="486" font-size="13" text-anchor="middle" fill="#111">青の丸 = 接地、白の丸 = 振り出し、青の面や線 = 支持多角形、赤の十字 = 重心の投影、黒の点 = 胴の中心。右が前</text>
+</svg>

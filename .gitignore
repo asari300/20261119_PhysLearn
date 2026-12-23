@@ -23,3 +23,13 @@ log/local/
 
 # SolidCraft の MCP の save が既存のファイルを上書きするとき、元のファイルを <名前>.bak に残す (S094)
 *.bak
+
+# 学習サイト (site/)。src/content/docs/ と public のスライドは doc/ からビルドのたびに写す。
+site/node_modules/
+site/.astro/
+site/.wrangler/
+site/src/content/docs/
+site/public/slides/
+
+# cad/check.sh の出力
+cad-out/

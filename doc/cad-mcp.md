@@ -245,7 +245,7 @@ claude mcp add solidcraft -- solidcraft-cli mcp --allow-path <リポジトリの
 1. 座標は x 前・y 左・z 上、原点は車軸の中点、単位 mm。
 2. 板の長さ・幅・厚さを `parameters.add` にし、`comment` に出どころ（`datasheet` / `measured` / `assumed`）を書く。
 3. XIAO の窓の中心を原点に置く。基板の外形は 20.955 × 17.78 mm（`cad/dimensions.csv` の `datasheet`）。
-4. 取付穴は未確認（車体は Robo Base Mini 2WD に決まったが、板の穴は実物を測ってから）。`TBD_` を付けた仮のパラメーターにとどめ、**実物の板に開けない**。
+4. 取付穴は未確認（車体は FT-DC-002（秋月 113651、板 100 × 80 mm）に決まったが、板の穴は実物を測ってから）。`TBD_` を付けた仮のパラメーターにとどめ、**実物の板に開けない**。
 5. 材料は PLA。最後に `assembly.mass_properties` を呼ぶ。
 6. 手計算（体積・質量）を先に書かせ、`execute` の `expect`（`volume_mm3` と `tol`）で自己検査させる。
 

@@ -1,0 +1,3 @@
+{"commands": [
+  {"command": "parameters.change", "params": {"changes": {"torso_l": "340", "n_side": "4"}}}
+]}

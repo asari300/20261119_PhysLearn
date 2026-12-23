@@ -48,6 +48,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TARGETS = [*(sorted(ROOT.glob(f"doc/textbook/{n}-*.md"))[0] for n in
              ("04", "05", "06", "07", "08", "11", "12", "13", "14", "15", "16")),
+           # 08 章は USD と Newton を毎回数百 MB 取りに行くので既定から外す。モデルを変えたら名指しで回す
+           *(f for f in sorted(ROOT.glob("doc/robot/[0-9]*.md")) if not f.name.startswith("08-")),
            ROOT / "doc/textbook/solutions.md", ROOT / "README.md", ROOT / "doc/bringup.md"]
 NUM = re.compile(r"[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?")
 SKIP_MARK = re.compile(r"<!--\s*docs_check:\s*skip\b(.*?)-->")

@@ -1,0 +1,20 @@
+{"commands": [
+  {"command": "parameters.add", "params": {"name": "shin_l", "expression": "90", "comment": "仮の値: 膝の軸から足先の丸の中心まで"}},
+  {"command": "parameters.add", "params": {"name": "shin_w", "expression": "22", "comment": "仮の値: 幅。ホーンの外径 19.95 より大きくする"}},
+  {"command": "parameters.add", "params": {"name": "shin_t", "expression": "4", "comment": "仮の値: 厚さ"}},
+  {"command": "parameters.add", "params": {"name": "horn_pcd", "expression": "14", "comment": "datasheet: STS3215 の付属ホーンの M3 の穴 4 個が並ぶ円の直径（C001・C018 で同じ）"}},
+  {"command": "parameters.add", "params": {"name": "TBD_screw_d", "expression": "3.4", "comment": "仮の値: M3 の通し穴"}},
+  {"command": "parameters.add", "params": {"name": "TBD_center_d", "expression": "6.5", "comment": "仮の値: ホーンを軸に留める中央のねじの頭が入る穴"}},
+  {"command": "sketch.create", "params": {"plane": "XY"}},
+  {"command": "sketch.slot.center_to_center", "params": {"p0": [0, 0], "p1": [90, 0], "width": "shin_w"}},
+  {"command": "sketch.constraint.horizontal_vertical", "params": {"line": "l3", "mode": "horizontal"}},
+  {"command": "sketch.dimension", "params": {"entities": ["origin", "a1.center"], "type": "horizontal", "value": "shin_l"}},
+  {"command": "sketch.circle.center", "params": {"center": [0, 0], "diameter": "TBD_center_d"}},
+  {"command": "sketch.circle.center", "params": {"center": ["horn_pcd/2", 0], "diameter": "TBD_screw_d"}},
+  {"command": "sketch.circle.center", "params": {"center": ["-horn_pcd/2", 0], "diameter": "TBD_screw_d"}},
+  {"command": "sketch.circle.center", "params": {"center": [0, "horn_pcd/2"], "diameter": "TBD_screw_d"}},
+  {"command": "sketch.circle.center", "params": {"center": [0, "-horn_pcd/2"], "diameter": "TBD_screw_d"}},
+  {"command": "solid.extrude", "params": {"distance": "shin_t"}},
+  {"command": "body.rename", "params": {"body": "Body1", "name": "shin"}},
+  {"command": "material.assign", "params": {"bodies": ["shin"], "material": "PLA"}}
+]}

@@ -1,0 +1,9 @@
+/* 狭い画面で表の列が 1 文字幅に潰れないようにする。はみ出す分は表の中で横に送る。 */
+.sl-markdown-content :is(th, td) {
+  min-width: 5em;
+}
+
+/* 列の多い表 (発注リスト、部品の表) は、横に送る量を増やして行を低くする。 */
+.sl-markdown-content table:has(th:nth-child(7)) :is(th, td) {
+  min-width: 7em;
+}

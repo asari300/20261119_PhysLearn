@@ -12,7 +12,7 @@ from pathlib import Path
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
-SKIP_DIRS = {".git", ".git-worktree", ".venv", "node_modules", "__pycache__", "sessions", "local", "cad-out"}
+SKIP_DIRS = {".git", ".git-worktree", ".venv", "node_modules", "__pycache__", "sessions", "local", "cad-out", "content"}  # content は site/ が doc/ から作る写し
 SKIP_RECORDS = re.compile(r"^log/(work|review)/2026-")
 LINK = re.compile(r"!?\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+[\"'][^)]*)?\)")
 CODE_SPAN = re.compile(r"`[^`\n]*`")
